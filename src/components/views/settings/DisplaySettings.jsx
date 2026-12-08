@@ -68,7 +68,7 @@ export default function DisplaySettings({
             </p>
             <div className={`text-xs font-mono pt-1 ${textTitle}`}>
               {displays.length > 0
-                ? `${displays[0].bounds.width} x ${displays[0].bounds.height} (Scale: ${displays[0].scaleFactor}x)`
+                ? `${displays[0].bounds.width} x ${displays[0].bounds.height} (Scale: ${displays[0].scaleFactor ?? 1}x)`
                 : "1920 x 1080 (Scale: 1x)"}
             </div>
           </div>
@@ -274,7 +274,7 @@ export default function DisplaySettings({
               <span
                 className={`text-[10px] font-mono px-1.5 py-0.5 rounded ml-1.5 ${
                   isStageActive
-                    ? "bg-amber-500/20 text-[#D4A94A] border border-amber-500/30 font-bold"
+                    ? "bg-amber-500/20 text-accent border border-amber-500/30 font-bold"
                     : isLight
                       ? "bg-[#E5E7EB] text-[#6B7280]"
                       : "bg-[#24262B] text-[#9B9CA3]"
@@ -308,7 +308,7 @@ export default function DisplaySettings({
             }}
             className={`px-3 py-1.5 text-xs font-semibold rounded transition cursor-pointer shrink-0 self-start sm:self-auto border ${
               isStageActive
-                ? "bg-amber-500/20 text-[#D4A94A] border-amber-500/50 hover:bg-amber-500/30"
+                ? "bg-amber-500/20 text-accent border-amber-500/50 hover:bg-amber-500/30"
                 : "bg-[#24262B] border-[#2A2C31] text-accent hover:bg-[#2A2C31]"
             }`}
           >

@@ -2,6 +2,8 @@
 
 An offline-first, high-performance desktop presentation application built for churches in Ghana and worldwide to deliver seamless scripture projections, hymns display, bilingual scripture dual-views, and multi-monitor OBS/vMix live streaming workflows without requiring an active internet connection.
 
+📖 **[Operator & Admin Manual](docs/README.md)** — setup, running a service, imports, backups and troubleshooting, with screenshots.
+
 ---
 
 ## 📥 Direct Downloads & Executables

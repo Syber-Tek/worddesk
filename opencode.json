@@ -18,6 +18,22 @@
         "mcp"
       ],
       "enabled": true
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": [
+        "npx",
+        "@playwright/mcp@latest"
+      ],
+      "enabled": true
+    },
+    "chrome-devtools": {
+      "type": "stdio",
+      "command": [
+        "npx",
+        "@modelcontextprotocol/server-chrome@latest"
+      ],
+      "enabled": true
     }
   },
   "plugin": ["@dietrichgebert/ponytail"]

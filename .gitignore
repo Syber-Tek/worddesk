@@ -98,3 +98,8 @@ release/
 
 # reponova knowledge graph (see reponova.yml)
 reponova-out/
+docs/
+NDI_PLAN.md
+RUST_MIGRATION.md
+ROADMAP.md
+FEATURE_BACKLOG.md
