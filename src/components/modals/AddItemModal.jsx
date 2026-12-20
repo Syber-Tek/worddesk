@@ -30,6 +30,7 @@ export default function AddItemModal({
   // this so the preview never shows a stale frame next to a new filename.
   const [previewIdx, setPreviewIdx] = useState(0);
   const [muted, setMuted] = useState(true);
+  const [announcementTemplate, setAnnouncementTemplate] = useState("speaker");
   const [picking, setPicking] = useState(false);
   const [pickError, setPickError] = useState("");
 
@@ -45,6 +46,7 @@ export default function AddItemModal({
       setPicked([]);
       setPreviewIdx(0);
       setYoutubeUrl("");
+      setAnnouncementTemplate("speaker");
       return;
     }
     if (editingItem.mediaType === "youtube" || editingItem.type === "YouTube Video") {
@@ -64,6 +66,7 @@ export default function AddItemModal({
       setMuted(editingItem.mediaMuted !== false);
     } else {
       setPicked([]);
+      setAnnouncementTemplate(editingItem.announcementTemplate || "speaker");
     }
     setPreviewIdx(0);
   }, [editingItem, setNewItemType, setNewItemTitle]);
@@ -73,6 +76,7 @@ export default function AddItemModal({
   const isLight = themeMode === "light";
   const isMedia = newItemType === MEDIA_TYPE;
   const isYouTube = newItemType === "YouTube Video";
+  const isAnnouncement = newItemType === "Announcement";
   const pickedVideo = picked.some((entry) => isVideo(entry.storedName));
 
   const runPick = async (fn) => {
@@ -182,6 +186,24 @@ export default function AddItemModal({
         title: newItemTitle,
         content: newItemContent,
         type: newItemType,
+        announcementTemplate:
+          newItemType === "Announcement" ? announcementTemplate : null,
+      });
+      return;
+    }
+    // Announcements carry a template, so they go through the custom payload
+    // path once the required fields are there. Empty ones fall through to the
+    // normal handler, which shows its validation message.
+    if (
+      newItemType === "Announcement" &&
+      newItemTitle.trim() &&
+      newItemContent.trim()
+    ) {
+      handleAddItem(e, {
+        title: newItemTitle.trim(),
+        content: newItemContent.trim(),
+        type: "Announcement",
+        announcementTemplate,
       });
       return;
     }
@@ -487,6 +509,25 @@ export default function AddItemModal({
               }`}
             />
           </div>
+
+          {isAnnouncement && (
+            <div>
+              <label className={labelCls}>Announcement Template</label>
+              <select
+                value={announcementTemplate}
+                onChange={(e) => setAnnouncementTemplate(e.target.value)}
+                className={inputCls}
+              >
+                <option value="speaker">Speaker card (name + role)</option>
+                <option value="offering">Offering</option>
+                <option value="notices">Notices list</option>
+              </select>
+              <p className={`mt-1 text-[10px] ${isLight ? "text-[#6B7280]" : "text-[#6B6C73]"}`}>
+                Title is the name or heading; body text is the role, the giving
+                note, or one notice per line.
+              </p>
+            </div>
+          )}
             </>
           )}
 

@@ -34,6 +34,9 @@ export default function usePresentationOutput({
   attributionPosition,
   outputFontSize,
   hymnTextScale,
+  countdown = {},
+  autoAdvanceSeconds = 0,
+  lowerThirdMode = "fullscreen",
 }) {
   const [currentSlide, setCurrentSlide] = useState(null);
   const [nextSlide, setNextSlide] = useState({});
@@ -87,6 +90,9 @@ export default function usePresentationOutput({
           : isYouTube
             ? false
             : slide?.mediaMuted !== false,
+      // Not media, but the same rule applies: a field every present path would
+      // otherwise drop. The announcement layout reads it.
+      announcementTemplate: slide?.announcementTemplate || null,
     };
   };
 
@@ -141,6 +147,7 @@ export default function usePresentationOutput({
       youtubeId: item.youtubeId || null,
       mediaFit: item.mediaFit || "contain",
       mediaMuted: item.mediaMuted !== false,
+      announcementTemplate: item.announcementTemplate || null,
     };
   };
 
@@ -208,6 +215,16 @@ export default function usePresentationOutput({
           attributionPosition,
           outputFontSize,
           hymnTextScale,
+          // The countdown is an overlay state, not a slide: the projector ticks
+          // the time locally from endsAt, so no re-broadcast is needed per second.
+          countdownActive: Boolean(countdown.active),
+          countdownEndsAt: countdown.endsAt || 0,
+          countdownShowClock: Boolean(countdown.showClock),
+          countdownServiceStart: countdown.serviceStart || "",
+          // Ring on the projector. It restarts per slide, so each deck slide
+          // gets a full ring even though only one field is sent.
+          autoAdvanceSeconds: Number(autoAdvanceSeconds) || 0,
+          lowerThirdMode: lowerThirdMode || "fullscreen",
           // mediaName is a stored filename, not a path. The output window
           // resolves it to a file:// URL via IPC so path logic stays in main.
           ...mediaOverrides(currentSlide),
@@ -248,6 +265,9 @@ export default function usePresentationOutput({
       hymnDeckIndex,
       mediaPage,
       mediaReplay,
+      countdown,
+      autoAdvanceSeconds,
+      lowerThirdMode,
     ],
   );
 
@@ -720,33 +740,43 @@ export default function usePresentationOutput({
     }
   };
 
+  // Present one hymn deck slide by index. Shared by Next/Prev and the
+  // quick-jump pills so the three paths cannot drift.
+  const presentHymnAt = (index) => {
+    const slide = hymnDeck[index];
+    if (!slide) return false;
+    const nextStanza = hymnDeck[index + 1] || null;
+    setHymnDeckIndex(index);
+    setCurrentSlide(slide);
+    setNextSlide(nextStanza || {});
+    setMediaPage(0);
+    setIsLive(true);
+    setIsBlack(false);
+    setIsBlank(false);
+    broadcastToPresentation({
+      ...slide,
+      nextSlideTitle: nextStanza
+        ? nextStanza.hymnLabel
+          ? `${nextStanza.hymnLabel} — ${nextStanza.title}`
+          : nextStanza.title
+        : "",
+      nextSlideContent: nextStanza?.content || "",
+      isLive: true,
+      isBlack: false,
+      isBlank: false,
+    });
+    return true;
+  };
+
   // Advance to the next verse/stanza AND present it in one action.
   const handleTransportPresentNext = () => {
     const isHymnDeckActive =
       hymnDeck.length > 1 && currentSlide?.type === "Hymn";
     if (isHymnDeckActive) {
-      if (hymnDeckIndex < hymnDeck.length - 1) {
-        const nI = hymnDeckIndex + 1;
-        const slide = hymnDeck[nI];
-        const nextStanza = hymnDeck[nI + 1] || null;
-        setHymnDeckIndex(nI);
-        setCurrentSlide(slide);
-        setNextSlide(nextStanza || {});
-        setMediaPage(0);
-        setIsLive(true);
-        setIsBlack(false);
-        setIsBlank(false);
-        broadcastToPresentation({
-          ...slide,
-          nextSlideTitle: nextStanza
-            ? (nextStanza.hymnLabel ? `${nextStanza.hymnLabel} — ${nextStanza.title}` : nextStanza.title)
-            : "",
-          nextSlideContent: nextStanza?.content || "",
-          isLive: true,
-          isBlack: false,
-          isBlank: false,
-        });
-        toast.success(`Broadcasting "${slide.title || "slide"}" Live`);
+      if (presentHymnAt(hymnDeckIndex + 1)) {
+        toast.success(
+          `Broadcasting "${hymnDeck[hymnDeckIndex + 1].title || "slide"}" Live`,
+        );
         return;
       }
     }
@@ -846,29 +876,7 @@ export default function usePresentationOutput({
     const isHymnDeckActive =
       hymnDeck.length > 1 && currentSlide?.type === "Hymn";
     if (isHymnDeckActive) {
-      if (hymnDeckIndex > 0) {
-        const pI = hymnDeckIndex - 1;
-        const slide = hymnDeck[pI];
-        const nextStanza = hymnDeck[pI + 1] || null;
-        setHymnDeckIndex(pI);
-        setCurrentSlide(slide);
-        setNextSlide(nextStanza || {});
-        setMediaPage(0);
-        setIsLive(true);
-        setIsBlack(false);
-        setIsBlank(false);
-        broadcastToPresentation({
-          ...slide,
-          nextSlideTitle: nextStanza
-            ? (nextStanza.hymnLabel ? `${nextStanza.hymnLabel} — ${nextStanza.title}` : nextStanza.title)
-            : "",
-          nextSlideContent: nextStanza?.content || "",
-          isLive: true,
-          isBlack: false,
-          isBlank: false,
-        });
-        return;
-      }
+      if (presentHymnAt(hymnDeckIndex - 1)) return;
     }
 
     if (Array.isArray(filteredVerses) && filteredVerses.length > 0) {
@@ -931,6 +939,15 @@ export default function usePresentationOutput({
     }
   };
 
+  // Quick-jump pill: put a specific section on air immediately.
+  const jumpToHymnSection = (index) => {
+    if (presentHymnAt(index)) {
+      toast.success(
+        `Jumped to "${hymnDeck[index].section || hymnDeck[index].title || "slide"}"`,
+      );
+    }
+  };
+
   return {
     currentSlide,
     nextSlide,
@@ -966,5 +983,6 @@ export default function usePresentationOutput({
     handleTransportNext,
     handleTransportPresentNext,
     handleTransportPresentPrev,
+    jumpToHymnSection,
   };
 }

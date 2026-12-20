@@ -35,6 +35,8 @@ export default function SettingsView({
   setDisplays,
   projectionDisplays = [],
   setProjectionDisplays,
+  ndiOutput = false,
+  setNdiOutput,
   selectedTranslation,
   setSelectedTranslation,
   themeMode,
@@ -68,6 +70,14 @@ export default function SettingsView({
   setShowHymnNumbers,
   hymnTextScale = "normal",
   setHymnTextScale,
+  hymnLinesPerSlide = "all",
+  setHymnLinesPerSlide,
+  countdown = {},
+  setCountdown,
+  autoAdvanceSeconds = 0,
+  setAutoAdvanceSeconds,
+  lowerThirdMode = "fullscreen",
+  setLowerThirdMode,
   isFullscreenActive = true,
   setFullscreenActive,
 }) {
@@ -187,6 +197,8 @@ export default function SettingsView({
             setDisplays={setDisplays}
             projectionDisplays={projectionDisplays}
             setProjectionDisplays={setProjectionDisplays}
+            ndiOutput={ndiOutput}
+            setNdiOutput={setNdiOutput}
             isFullscreenActive={isFullscreenActive}
             setFullscreenActive={setFullscreenActive}
             {...commonProps}
@@ -195,6 +207,14 @@ export default function SettingsView({
 
         {settingsSection === "presentation" && (
           <PresentationSettings
+            hymnLinesPerSlide={hymnLinesPerSlide}
+            setHymnLinesPerSlide={setHymnLinesPerSlide}
+            countdown={countdown}
+            setCountdown={setCountdown}
+            autoAdvanceSeconds={autoAdvanceSeconds}
+            setAutoAdvanceSeconds={setAutoAdvanceSeconds}
+            lowerThirdMode={lowerThirdMode}
+            setLowerThirdMode={setLowerThirdMode}
             outputTheme={outputTheme}
             setOutputTheme={setOutputTheme}
             outputBgImage={outputBgImage}

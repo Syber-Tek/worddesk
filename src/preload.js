@@ -29,6 +29,14 @@ contextBridge.exposeInMainWorld('api', {
   closeStageWindow: () => ipcRenderer.invoke('close-stage-window'),
   toggleStageWindow: () => ipcRenderer.invoke('toggle-stage-window'),
   getStageWindowStatus: () => ipcRenderer.invoke('get-stage-window-status'),
+  // NDI output: the native addon lives in main, the UI only toggles it.
+  setNdiOutput: (enabled) => ipcRenderer.invoke('set-ndi-output', Boolean(enabled)),
+  getNdiStatus: () => ipcRenderer.invoke('get-ndi-status'),
+  onNdiStatusChanged: (callback) => {
+    const subscription = (_event, ndiStatus) => callback(ndiStatus)
+    ipcRenderer.on('ndi-status-changed', subscription)
+    return () => ipcRenderer.removeListener('ndi-status-changed', subscription)
+  },
   onStageStatusChanged: (callback) => {
     const subscription = (_event, active) => callback(active)
     ipcRenderer.on('stage-window-status-changed', subscription)
@@ -64,6 +72,7 @@ contextBridge.exposeInMainWorld('api', {
   searchHymns: (query, category) => ipcRenderer.invoke('search-hymns', query, category),
   listHymns: (query, category) => ipcRenderer.invoke('list-hymns', query, category),
   getHymnLyrics: (id) => ipcRenderer.invoke('get-hymn-lyrics', id),
+  saveCustomSong: (song) => ipcRenderer.invoke('save-custom-song', song),
   // Import Dialogs
   importSongsDialog: () => ipcRenderer.invoke('import-songs-dialog'),
   importBibleSql: () => ipcRenderer.invoke('import-bible-sql-dialog'),

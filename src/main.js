@@ -15,6 +15,7 @@ import {
   listHymns,
   getHymnLyrics,
   importHymnsBatch,
+  saveCustomSong,
   importSqlFile,
   importXmlBibleFile,
   removeBible,
@@ -25,6 +26,7 @@ import {
   getHymnCategories
 } from './db.js';
 import { initUpdater } from './updater.js';
+import { startNdi, stopNdi, getNdiStatus, onNdiStatusChange, sendNdiSlide } from './lib/ndiOutput.js';
 import { mediaKind, naturalCompare } from './lib/mediaKinds.js';
 import { safeStoredName, storedNameFor, toFileUrl } from './lib/mediaStore.js';
 
@@ -33,6 +35,13 @@ let dbError = null;
 let mainWindow = null;
 let stageWindow = null;
 const presentationWindows = new Map(); // displayId -> BrowserWindow
+
+// NDI is toggled from the control window, so its status is pushed there.
+onNdiStatusChange((ndiStatus) => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('ndi-status-changed', ndiStatus);
+  }
+});
 
 // WordDesk never talks to a proxy — it is offline-first, and the only
 // outbound call it can make is the opt-in update check. Letting Chromium consult
@@ -267,13 +276,16 @@ ipcMain.handle('search-hymns', (_e, query, category) => searchHymns(query, categ
 ipcMain.handle('list-hymns', (_e, query, category) => listHymns(query, category));
 ipcMain.handle('get-hymn-lyrics', (_e, id) => getHymnLyrics(id));
 
-// Native File Import Handler (.sng, .json, .txt)
+// Songs authored in the app: the main process writes the .sng file and imports it.
+ipcMain.handle('save-custom-song', (_event, song) => saveCustomSong(song));
+
+// Native File Import Handler (.sng, .json, .txt, ChordPro)
 ipcMain.handle('import-songs-dialog', async () => {
   const { canceled, filePaths } = await dialog.showOpenDialog({
-    title: 'Import Church Songs & Hymns File (.sng, .json, .txt)',
+    title: 'Import Church Songs & Hymns File (.sng, .json, .txt, .cho, .chordpro)',
     properties: ['openFile'],
     filters: [
-      { name: 'Song Files', extensions: ['sng', 'json', 'txt'] }
+      { name: 'Song Files', extensions: ['sng', 'json', 'txt', 'cho', 'chordpro', 'crd', 'pro'] }
     ]
   });
 
@@ -282,7 +294,8 @@ ipcMain.handle('import-songs-dialog', async () => {
   }
 
   const selectedFile = filePaths[0];
-  if (selectedFile.endsWith('.sng') || selectedFile.endsWith('.txt')) {
+  const songExtensions = ['.sng', '.txt', '.cho', '.chordpro', '.crd', '.pro', '.pros'];
+  if (songExtensions.includes(path.extname(selectedFile).toLowerCase())) {
     const result = importSngFile(selectedFile);
     if (result.success) {
       return { success: true, count: 1, fileName: path.basename(selectedFile) };
@@ -665,6 +678,7 @@ ipcMain.on('send-live-slide', (_event, slideData) => {
   if (stageWindow && !stageWindow.isDestroyed()) {
     stageWindow.webContents.send('update-presentation-slide', slideData);
   }
+  sendNdiSlide(slideData);
 });
 
 // Deck navigation sent from any projector window (arrow keys) back to the control window.
@@ -787,6 +801,21 @@ ipcMain.handle('toggle-stage-window', () => {
 ipcMain.handle('get-stage-window-status', () => {
   return { active: Boolean(stageWindow && !stageWindow.isDestroyed()) };
 });
+
+// NDI output publishes the live program as a network source. The native addon
+// stays in this process; the renderer only sees a toggle and a status object.
+ipcMain.handle('set-ndi-output', (_event, enabled) => {
+  if (enabled) {
+    return startNdi({
+      preload: path.join(__dirname, '../preload/index.js'),
+      rendererUrl: process.env.ELECTRON_RENDERER_URL,
+      rendererFile: path.join(__dirname, '../renderer/index.html'),
+    });
+  }
+  return stopNdi();
+});
+
+ipcMain.handle('get-ndi-status', () => getNdiStatus());
 
 function getAppIcon(themeMode = 'dark') {
   // macOS takes the icon from the .app bundle and ignores setIcon(), so there is
@@ -924,6 +953,9 @@ const createWindow = () => {
       stageWindow.destroy();
       stageWindow = null;
     }
+    // A hidden NDI window would keep the app alive after the control window
+    // closes (window-all-closed never fires), so it is torn down here too.
+    void stopNdi();
   });
 
   if (process.env.ELECTRON_RENDERER_URL) {
@@ -1133,6 +1165,10 @@ if (gotInstanceLock) {
   });
   });
 }
+
+app.on('before-quit', () => {
+  void stopNdi();
+});
 
 app.on('window-all-closed', () => {
   startupLog(`all windows closed after ${(Date.now() - startedAt) / 1000}s`);

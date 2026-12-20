@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { resolveBackground, resolveVideo } from "./outputBackgrounds";
 import MediaSlide from "./MediaSlide";
 import { getFontScaleMultiplier } from "../lib/fontScale.js";
+import { formatCountdown } from "../lib/countdown.js";
 
 // Which window am I, and am I allowed to make noise? Set by the main process when
 // the window is created: the stage display is always silent, and exactly one
@@ -9,6 +10,157 @@ import { getFontScaleMultiplier } from "../lib/fontScale.js";
 const params = new URLSearchParams(window.location.search);
 const WINDOW_ROLE = params.get("window") || "control";
 const IS_AUDIO_OWNER = params.get("audio") === "1";
+
+// Pre-service countdown. It ticks locally from the end time the control window
+// sent, so the projector never depends on a per-second IPC stream.
+function CountdownOutput({ endsAt, showClock, serviceStart }) {
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, []);
+
+  const { label, finalSeconds } = formatCountdown(endsAt, now);
+  const clock = new Date(now).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  return (
+    <div className="h-screen w-screen bg-bg text-text-primary flex flex-col items-center justify-center select-none font-sans gap-6">
+      {finalSeconds ? (
+        <div className="text-[38vh] font-black leading-none text-accent tabular-nums">
+          {finalSeconds}
+        </div>
+      ) : (
+        <div className="text-[26vh] font-black leading-none text-accent tabular-nums font-mono">
+          {label}
+        </div>
+      )}
+      <div className="text-sm font-semibold tracking-widest uppercase text-muted">
+        Service starts soon
+      </div>
+      {showClock && serviceStart ? (
+        <div className="flex items-center gap-3 text-sm font-mono text-text-secondary">
+          <span>Now {clock}</span>
+          <span className="opacity-50">·</span>
+          <span>Service at {serviceStart}</span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+// Countdown ring for auto-advance. It restarts whenever the slide changes, so
+// it only needs the interval and a per-slide key, not a synchronized end time.
+function AutoAdvanceRing({ seconds, resetKey }) {
+  const [remaining, setRemaining] = useState(seconds);
+
+  useEffect(() => {
+    setRemaining(seconds);
+    const startedAt = Date.now();
+    const id = setInterval(() => {
+      setRemaining(Math.max(0, seconds - (Date.now() - startedAt) / 1000));
+    }, 250);
+    return () => clearInterval(id);
+  }, [seconds, resetKey]);
+
+  const radius = 26;
+  const circumference = 2 * Math.PI * radius;
+  const fraction = seconds > 0 ? remaining / seconds : 0;
+
+  return (
+    <div className="relative w-16 h-16">
+      <svg viewBox="0 0 64 64" className="w-16 h-16 -rotate-90 text-accent">
+        <circle
+          cx="32"
+          cy="32"
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="5"
+          className="opacity-20"
+        />
+        <circle
+          cx="32"
+          cy="32"
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="5"
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - fraction)}
+          strokeLinecap="round"
+        />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-accent tabular-nums">
+        {Math.ceil(remaining)}
+      </span>
+    </div>
+  );
+}
+
+// Announcement templates. An announcement has no verse/hymn structure, so it
+// gets its own deliberate layouts instead of the scripture renderer.
+function AnnouncementOutput({ title, content, template, marginClass }) {
+  const templates = {
+    speaker: { label: "Guest Speaker" },
+    offering: { label: "Offering" },
+    notices: { label: "Notices" },
+  };
+  const { label } = templates[template] || { label: "Announcement" };
+  const lines = String(content || "")
+    .split(/\r?\n/)
+    .filter((line) => line.trim());
+
+  return (
+    <div
+      className={`h-screen w-screen bg-bg text-text-primary flex flex-col justify-center ${marginClass} select-none font-sans overflow-hidden`}
+    >
+      <div className="max-w-5xl mx-auto w-full border-l-8 border-accent pl-10">
+        <div className="text-accent text-xs font-bold uppercase tracking-[0.3em]">
+          {label}
+        </div>
+
+        {template === "speaker" ? (
+          <>
+            <h2 className="text-6xl font-black mt-4 leading-tight">
+              {title || "Speaker"}
+            </h2>
+            <p className="text-2xl text-text-secondary mt-3 whitespace-pre-line">
+              {content}
+            </p>
+          </>
+        ) : template === "offering" ? (
+          <>
+            <h2 className="text-5xl font-black mt-4">
+              {title || "Offering"}
+            </h2>
+            <p className="text-2xl text-text-secondary mt-3 whitespace-pre-line">
+              {content}
+            </p>
+            <div className="text-accent text-lg font-mono mt-6">
+              Thank you for giving
+            </div>
+          </>
+        ) : (
+          <>
+            <h2 className="text-5xl font-black mt-4">{title || "Notices"}</h2>
+            <ul className="mt-4 space-y-2 text-2xl text-text-secondary">
+              {lines.map((line, i) => (
+                <li key={i} className="flex gap-3">
+                  <span className="text-accent">•</span>
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function PresentationOutputWindow() {
   const [slideData, setSlideData] = useState({});
@@ -64,6 +216,18 @@ export default function PresentationOutputWindow() {
   if (slideData.isBlack) {
     return (
       <div className="h-screen w-screen bg-black flex items-center justify-center select-none" />
+    );
+  }
+
+  // Pre-service countdown overrides whatever is on air (or standby), until the
+  // operator stops it. Blackout still wins over it.
+  if (slideData.countdownActive) {
+    return (
+      <CountdownOutput
+        endsAt={slideData.countdownEndsAt}
+        showClock={slideData.countdownShowClock}
+        serviceStart={slideData.countdownServiceStart}
+      />
     );
   }
 
@@ -209,6 +373,19 @@ export default function PresentationOutputWindow() {
   const brandText = slideData.customHeaderTitle || "WordDesk";
   const appNamePos = slideData.appNamePosition || "top-left";
 
+  // Auto-advance ring: only while a multi-slide deck is live and advancing.
+  const autoAdvanceNode =
+    slideData.autoAdvanceSeconds > 0 &&
+    slideData.deckTotal > 1 &&
+    !slideData.isBlank ? (
+      <div className="absolute top-6 right-6 z-20 drop-shadow">
+        <AutoAdvanceRing
+          seconds={slideData.autoAdvanceSeconds}
+          resetKey={`${slideData.deckPosition || 0}:${slideData.title || ""}:${(slideData.content || "").slice(0, 24)}`}
+        />
+      </div>
+    ) : null;
+
   const slideTypeNode = slideData.isBlank ? null : (
     <span className="flex items-center gap-2">
       {slideData.hymnLabel || slideData.type}
@@ -243,6 +420,72 @@ export default function PresentationOutputWindow() {
       </span>
     ) : null;
 
+  // Lower-third output for streaming: the text sits in the bottom quarter so a
+  // camera feed or another app can occupy the rest. "chroma" paints the
+  // background green for OBS/ATEM keyers; the bar itself stays opaque.
+  const lowerThirdMode = slideData.lowerThirdMode || "fullscreen";
+  if (lowerThirdMode !== "fullscreen") {
+    const chroma = lowerThirdMode === "chroma";
+    const lowerThirdStyle = {
+      fontSize: `calc(clamp(1.25rem, 2.4vw, 2rem) * ${fontMultiplier})`,
+    };
+    return (
+      <div
+        className={`h-screen w-screen relative overflow-hidden select-none font-sans ${
+          chroma ? "bg-[#00B140]" : "bg-black"
+        }`}
+      >
+        <div className="absolute inset-x-0 bottom-0 p-10">
+          <div className="max-w-6xl mx-auto border-l-8 border-accent bg-black/80 px-10 py-6 rounded-r-lg">
+            <div className="flex items-start justify-between gap-6">
+              <div className="min-w-0">
+                {!slideData.isBlank && (
+                  <p className={`text-white ${bodyClasses}`} style={lowerThirdStyle}>
+                    {displayContent}
+                  </p>
+                )}
+                {slideData.secondaryText && (
+                  <p
+                    className="text-accent italic font-medium mt-2"
+                    style={{
+                      fontSize: `calc(clamp(1rem, 1.7vw, 1.4rem) * ${fontMultiplier})`,
+                    }}
+                  >
+                    {showQuotes
+                      ? `"${slideData.secondaryText}"`
+                      : slideData.secondaryText}
+                  </p>
+                )}
+                {!slideData.isBlank && slideData.title && (
+                  <h2
+                    className="font-bold tracking-wider uppercase text-accent mt-3"
+                    style={attributionStyle}
+                  >
+                    — {slideData.title} —
+                  </h2>
+                )}
+              </div>
+              {deckChip ? (
+                <div className="text-accent shrink-0">{deckChip}</div>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (slideData.type === "Announcement") {
+    return (
+      <AnnouncementOutput
+        title={slideData.title}
+        content={slideData.content}
+        template={slideData.announcementTemplate}
+        marginClass={marginClass}
+      />
+    );
+  }
+
   if (isImage || isVideo) {
     return (
       <div
@@ -261,6 +504,7 @@ export default function PresentationOutputWindow() {
         )}
         {/* Dark overlay for contrast */}
         <div className="absolute inset-0 bg-black/60 backdrop-blur-[1px]" />
+        {autoAdvanceNode}
 
         <div className="relative z-10 flex flex-col justify-between h-full">
           {/* Top Header Label (title shown here when attribution is 'top') */}
@@ -336,6 +580,7 @@ export default function PresentationOutputWindow() {
       <div
         className={`h-screen w-screen bg-[#FFFFFF] text-[#111827] flex flex-col justify-between ${marginClass} select-none overflow-hidden font-sans`}
       >
+        {autoAdvanceNode}
         {/* Top Header Label */}
         <div className="flex items-center justify-between gap-4 text-sm font-semibold tracking-widest text-[#B4821E] uppercase border-b border-[#E5E7EB] pb-4">
           <div className="flex-1">{headerLeft}</div>
@@ -402,6 +647,7 @@ export default function PresentationOutputWindow() {
     <div
       className={`h-screen w-screen bg-bg text-text-primary flex flex-col justify-between ${marginClass} select-none overflow-hidden font-sans`}
     >
+      {autoAdvanceNode}
       {/* Top Header Label */}
       <div className="flex items-center justify-between gap-4 text-sm font-semibold tracking-widest text-accent uppercase border-b border-[#2A2C31]/40 pb-4">
         <div className="flex-1">{headerLeft}</div>

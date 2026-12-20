@@ -13,6 +13,11 @@ files:
 asar: true
 asarUnpack:
   - "**/node_modules/better-sqlite3/**"
+  # The native addon and the NDI runtime must stay together on disk. Unpacking
+  # only *.node leaves the NDI shared library inside the asar and the addon
+  # fails to load in a packaged app.
+  - "node_modules/grandi/**"
+  - "node_modules/@grandi/**"
 
 # better-sqlite3 13 is a pure node-addon-api (N-API) module and ships its own
 # win32-x64 prebuild in prebuilds/. N-API is ABI-stable, so recompiling it per
@@ -21,15 +26,14 @@ asarUnpack:
 # off lets `npm run make` work on a clean checkout.
 npmRebuild: false
 
-# Auto-update feed. The source repo is private, so updates are served from the
-# public worddesk-releases repo, which the release workflow publishes to.
-# electron-updater bakes this into app-update.yml inside the packaged app, and
-# electron-builder writes the matching latest.yml / latest-mac.yml metadata next
-# to the installers.
+# Auto-update feed. The source repo is public, so releases and updates are
+# served from it directly. electron-updater bakes this into app-update.yml
+# inside the packaged app, and electron-builder writes the matching
+# latest.yml / latest-mac.yml metadata next to the installers.
 publish:
   provider: github
   owner: Syber-Tek
-  repo: worddesk-releases
+  repo: worddesk
   releaseType: release
 
 electronFuses:
@@ -75,7 +79,7 @@ mac:
   identity: null
   # electron-builder normally omits ${arch} for the platform's default
   # architecture, which makes the Intel and Apple Silicon DMGs share the name
-  # WorshipDesk-<version>.dmg. Forcing an explicit pattern keeps -x64 and
+  # WordDesk-<version>.dmg. Forcing an explicit pattern keeps -x64 and
   # -arm64 in the filename so both can be published side by side.
   artifactName: ${productName}-${version}-${arch}.${ext}
   target:

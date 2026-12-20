@@ -7,6 +7,8 @@ export default function DisplaySettings({
   setDisplays,
   projectionDisplays = [],
   setProjectionDisplays,
+  ndiOutput = false,
+  setNdiOutput,
   isFullscreenActive = true,
   setFullscreenActive,
   cardClass,
@@ -17,6 +19,7 @@ export default function DisplaySettings({
   isLight,
 }) {
   const [isStageActive, setIsStageActive] = React.useState(false);
+  const [ndiStatus, setNdiStatus] = React.useState({ active: false, error: null });
 
   React.useEffect(() => {
     if (window.api && window.api.getStageWindowStatus) {
@@ -27,6 +30,22 @@ export default function DisplaySettings({
     if (window.api && window.api.onStageStatusChanged) {
       const unsub = window.api.onStageStatusChanged((active) => {
         setIsStageActive(Boolean(active));
+      });
+      return () => {
+        if (typeof unsub === "function") unsub();
+      };
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (window.api && window.api.getNdiStatus) {
+      window.api.getNdiStatus().then((res) => {
+        setNdiStatus(res || { active: false, error: null });
+      });
+    }
+    if (window.api && window.api.onNdiStatusChanged) {
+      const unsub = window.api.onNdiStatusChanged((res) => {
+        setNdiStatus(res || { active: false, error: null });
       });
       return () => {
         if (typeof unsub === "function") unsub();
@@ -314,6 +333,57 @@ export default function DisplaySettings({
           >
             {isStageActive ? "Turn OFF Stage Display" : "Turn ON Stage Display"}
           </button>
+        </div>
+
+        {/* NDI Output Card */}
+        <div
+          className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-lg border ${cardClass}`}
+        >
+          <div>
+            <div
+              className={`font-bold text-xs flex items-center gap-1.5 ${textTitle}`}
+            >
+              <FaTv className="text-accent" /> NDI Output
+              <span
+                className={`text-[10px] font-mono px-1.5 py-0.5 rounded ml-1.5 ${
+                  ndiStatus.active
+                    ? "bg-success/20 text-success border border-success/30 font-bold"
+                    : isLight
+                      ? "bg-[#E5E7EB] text-[#6B7280]"
+                      : "bg-[#24262B] text-[#9B9CA3]"
+                }`}
+              >
+                {ndiStatus.active ? "Active ON" : "Inactive OFF"}
+              </span>
+            </div>
+            <div className={`text-[11px] mt-0.5 ${textSub}`}>
+              Publishes the live program as the NDI source "WordDesk" for vMix,
+              OBS or NDI Studio Monitor. Costs an extra renderer and NDI runtime
+              while enabled.
+            </div>
+            {ndiStatus.error && (
+              <div className="text-[11px] mt-1 text-live">
+                NDI error: {ndiStatus.error}
+              </div>
+            )}
+          </div>
+          <label className="flex items-center gap-2 text-xs font-semibold shrink-0 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={Boolean(ndiOutput)}
+              onChange={(e) => {
+                const next = e.target.checked;
+                if (setNdiOutput) setNdiOutput(next);
+                if (next) {
+                  toast.info("Starting NDI output…");
+                } else {
+                  toast.info("NDI output turned off");
+                }
+              }}
+              className="accent-accent w-4 h-4 cursor-pointer"
+            />
+            Enable NDI
+          </label>
         </div>
       </div>
     </div>

@@ -1,7 +1,7 @@
-WorshipDesk — Bible Data Importer & Folder Structure
-=====================================================
+WordDesk — Bible Data Importer & Folder Structure
+==================================================
 
-WorshipDesk automatically scans this `bibles/` directory on app startup to import and register offline Bible translations into SQLite.
+WordDesk automatically scans this `bibles/` directory on app startup to import and register offline Bible translations into SQLite.
 
 Supported Formats & Folder Structure:
 

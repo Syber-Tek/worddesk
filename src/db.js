@@ -4,6 +4,8 @@ import fs from 'node:fs'
 import { app } from 'electron'
 import { CANONICAL_BIBLE, normalizeBookName } from './bibleBooks.js'
 import { fingerprintFiles } from './lib/fingerprint.js'
+import { parseChordPro, isChordProFile } from './lib/chordPro.js'
+import { buildSongLyrics } from './lib/songSections.js'
 
 let db = null
 
@@ -698,6 +700,9 @@ export function importSngFile(filePath, defaultCategory, defaultAuthor, isTwi) {
     }
     content = content.replace(/^\uFEFF/, '')
 
+    // ChordPro files are plain text with {directives} and [chords] inline.
+    const chordPro = isChordProFile(filePath) ? parseChordPro(content) : null
+
     // Collect the "##Key=Value" metadata block used by SongShow-style .sng files
     const meta = {}
     for (const rawLine of content.split(/\r?\n/)) {
@@ -705,19 +710,21 @@ export function importSngFile(filePath, defaultCategory, defaultAuthor, isTwi) {
       if (match) meta[match[1].toLowerCase()] = match[2].trim()
     }
 
-    let title = meta.title || baseName
+    let title = chordPro?.title || meta.title || baseName
     title = title.replace(/\s*\([A-Za-z]{1,4}\s*\d+\)\s*$/, '').trim() || baseName
     // Some Twi titles carry a trailing full stop from the source file.
     title = title.replace(/\s*\.\s*$/, '').trim() || title
     if (isTwi) title = twiGlyphFix(title)
 
     const hymnNumber = parseHymnNumber(meta.userinfo1, meta.cclinum, meta.number, baseName, title)
-    const author = meta.wordsby || meta.musicby || defaultAuthor || 'Church Library'
+    const author = chordPro?.author || meta.wordsby || meta.musicby || defaultAuthor || 'Church Library'
     const category = defaultCategory ? defaultCategory : (meta.category || 'General Hymn')
 
     let lyrics = ''
     const rtfStart = content.search(/\{\\rtf/i)
-    if (rtfStart >= 0) {
+    if (chordPro) {
+      lyrics = chordPro.lyrics
+    } else if (rtfStart >= 0) {
       lyrics = rtfToPlainText(content.slice(rtfStart))
     } else {
       lyrics = content
@@ -1173,6 +1180,43 @@ export function addHymn({ number, title, category, author, lyrics }) {
     lyrics
   )
   return result.lastInsertRowid
+}
+
+// A custom song lives in the user's hymns folder as a .sng file, because
+// autoScanHymnsFolder() rebuilds the hymns table from that folder on every
+// launch: a row inserted only into SQLite would disappear. Section tags such as
+// [Verse 1] are ordinary lines the importer keeps verbatim, and the deck builder
+// reads them back as named slides.
+export function saveCustomSong({ title, author, sections }) {
+  if (!db) return { success: false, message: 'Database not ready' }
+  const cleanTitle = String(title || '').trim()
+  const hasText = (Array.isArray(sections) ? sections : []).some(
+    (section) => section && String(section.text || '').trim()
+  )
+  if (!cleanTitle || !hasText) {
+    return { success: false, message: 'A song needs a title and at least one section' }
+  }
+
+  const folder = path.join(userDataDir('hymns'), 'Custom Songs')
+  fs.mkdirSync(folder, { recursive: true })
+  const safeName =
+    cleanTitle
+      .replace(/[<>:"/\\|?*\u0000-\u001F]/g, '')
+      .replace(/[. ]+$/, '')
+      .trim()
+      .slice(0, 80) || 'Untitled Song'
+  const filePath = path.join(folder, `${safeName}.sng`)
+  fs.writeFileSync(filePath, buildSongLyrics(sections, { title: cleanTitle, author }), 'utf8')
+
+  // Re-saving the same title replaces the row instead of duplicating it.
+  db.prepare("DELETE FROM hymns WHERE title = ? AND category = 'Custom Songs'").run(cleanTitle)
+  const imported = importSngFile(filePath, 'Custom Songs', author, false)
+  if (!imported.success) return imported
+
+  const row = db
+    .prepare('SELECT id FROM hymns WHERE title = ? ORDER BY id DESC LIMIT 1')
+    .get(cleanTitle)
+  return { success: true, id: row ? row.id : null, title: cleanTitle }
 }
 
 export function importHymnsBatch(hymnList) {
