@@ -8,6 +8,7 @@ import {
   Category,
   Setting,
   ShieldDone,
+  Show,
 } from "react-iconly";
 import { FaBookBible, FaMusic, FaSliders } from "react-icons/fa6";
 
@@ -17,6 +18,7 @@ export default function IconRail({ activeTab, setActiveTab, themeMode }) {
     { id: "plan", icon: FaSliders, label: "Service Planner" },
     { id: "bible", icon: FaBookBible, label: "Bible & Scripture" },
     { id: "songs", icon: FaMusic, label: "Songs & Hymns" },
+    { id: "preview", icon: Show, label: "Live Output Preview" },
     { id: "settings", icon: Setting, label: "Settings" },
   ];
 
