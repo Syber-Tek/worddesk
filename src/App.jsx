@@ -9,6 +9,7 @@ import BibleView from "./components/views/BibleView";
 import SongsView from "./components/views/SongsView";
 import PlanView from "./components/views/PlanView";
 import SettingsView from "./components/views/SettingsView";
+import ScaledOutput from "./components/ScaledOutput";
 import AddItemModal from "./components/modals/AddItemModal";
 import SplashScreen from "./components/SplashScreen";
 import { stepScale, getFontScaleLabel } from "./lib/fontScale.js";
@@ -334,6 +335,18 @@ export default function App() {
     }
     return false;
   });
+
+  // The rail preview can expand to fill the app window, the way FreeShow and
+  // ProPresenter let you blow up their output preview.
+  const [isPreviewExpanded, setPreviewExpanded] = useState(false);
+  useEffect(() => {
+    if (!isPreviewExpanded) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") setPreviewExpanded(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isPreviewExpanded]);
 
   useEffect(() => {
     localStorage.setItem("church_presenter_output_theme", outputTheme);
@@ -1768,6 +1781,7 @@ export default function App() {
         onJumpHymnSection={jumpToHymnSection}
         hymnTranspose={hymnTranspose}
         setHymnTranspose={setHymnTranspose}
+        onExpandPreview={() => setPreviewExpanded(true)}
         presentNextDisabled={presentNextDisabled}
         presentPrevDisabled={presentPrevDisabled}
         handleTransportPrev={handleTransportPrev}
@@ -1793,6 +1807,32 @@ export default function App() {
         onReplayVideo={handleReplayVideo}
       />
       </div>
+
+      {/* Expanded output preview - the whole point is a big readable render */}
+      {isPreviewExpanded && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-6"
+          onClick={() => setPreviewExpanded(false)}
+        >
+          <div className="w-full max-w-6xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-accent">
+                Live Output Preview
+              </span>
+              <button
+                onClick={() => setPreviewExpanded(false)}
+                className="px-2.5 py-1 rounded border border-white/20 text-white/80 hover:text-white text-xs cursor-pointer"
+              >
+                Close (Esc)
+              </button>
+            </div>
+            <ScaledOutput
+              payload={outputPayload}
+              className="aspect-video w-full rounded-xl border border-border bg-black shadow-2xl"
+            />
+          </div>
+        </div>
+      )}
 
       {/* ADD ITEM MODAL */}
       <AddItemModal

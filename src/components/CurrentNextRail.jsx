@@ -9,7 +9,7 @@ import {
   Activity,
   Video
 } from 'react-iconly'
-import { FaDisplay, FaEraser, FaEyeSlash, FaLock, FaLockOpen, FaTextHeight } from 'react-icons/fa6'
+import { FaDisplay, FaEraser, FaEyeSlash, FaLock, FaLockOpen, FaTextHeight, FaExpand } from 'react-icons/fa6'
 import { MediaThumb } from './MediaSlide'
 import FontScaleSlider from './FontScaleSlider'
 import { stripRichText } from '../lib/richText.js'
@@ -29,6 +29,7 @@ export default function CurrentNextRail({
   onJumpHymnSection,
   hymnTranspose = 0,
   setHymnTranspose,
+  onExpandPreview,
   presentNextDisabled,
   presentPrevDisabled,
   handleTransportPrev,
@@ -101,10 +102,21 @@ export default function CurrentNextRail({
           </div>
 
           {/* The real projector render, scaled into the rail */}
-          <ScaledOutput
-            payload={outputPayload}
-            className="aspect-video w-full rounded border border-black/40 bg-black"
-          />
+          <div className="relative group">
+            <ScaledOutput
+              payload={outputPayload}
+              className="aspect-video w-full rounded border border-black/40 bg-black"
+            />
+            {onExpandPreview && (
+              <button
+                onClick={onExpandPreview}
+                title="Expand preview"
+                className="absolute top-1 right-1 p-1 rounded bg-black/60 text-white/80 hover:text-white opacity-0 group-hover:opacity-100 transition cursor-pointer"
+              >
+                <FaExpand size={10} />
+              </button>
+            )}
+          </div>
 
           <div className="min-h-14 flex flex-col justify-center">
             {currentSlide?.mediaName || currentSlide?.mediaUrl || currentSlide?.mediaType === 'youtube' || currentSlide?.type === 'YouTube Video' ? (
