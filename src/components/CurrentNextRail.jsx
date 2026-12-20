@@ -13,10 +13,12 @@ import { FaDisplay, FaEraser, FaEyeSlash, FaLock, FaLockOpen, FaTextHeight } fro
 import { MediaThumb } from './MediaSlide'
 import FontScaleSlider from './FontScaleSlider'
 import { stripRichText } from '../lib/richText.js'
+import ScaledOutput from './ScaledOutput'
 
 export default function CurrentNextRail({
   currentSlide,
   nextSlide,
+  outputPayload,
   isLive,
   isBlack,
   isBlank,
@@ -68,13 +70,13 @@ export default function CurrentNextRail({
 
   return (
     <aside
-      className={`w-57.5 border-l flex flex-col justify-between p-3 select-none z-10 text-xs shrink-0 transition-colors duration-200 ${
+      className={`w-72 border-l flex flex-col justify-between p-3 select-none z-10 text-xs shrink-0 transition-colors duration-200 ${
         isLight
           ? 'bg-[#FFFFFF] border-[#E5E7EB]'
           : 'bg-panel border-border'
       }`}
     >
-      <div className="space-y-4">
+      <div className="space-y-4 overflow-y-auto">
         {/* CURRENT LIVE CARD */}
         <div
           className={`border rounded-lg p-3 space-y-2 relative transition ${
@@ -97,6 +99,12 @@ export default function CurrentNextRail({
               {isLive ? 'ON AIR' : 'OFFLINE'}
             </span>
           </div>
+
+          {/* The real projector render, scaled into the rail */}
+          <ScaledOutput
+            payload={outputPayload}
+            className="aspect-video w-full rounded border border-black/40 bg-black"
+          />
 
           <div className="min-h-14 flex flex-col justify-center">
             {currentSlide?.mediaName || currentSlide?.mediaUrl || currentSlide?.mediaType === 'youtube' || currentSlide?.type === 'YouTube Video' ? (

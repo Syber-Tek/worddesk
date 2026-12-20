@@ -103,7 +103,6 @@ export default function GeneralSettings({
             <option value="plan">Sunday Service Planner</option>
             <option value="bible">Bible Scripture Lookup</option>
             <option value="songs">Songs & Hymns Library</option>
-            <option value="preview">Live Output Preview</option>
           </select>
         </div>
 

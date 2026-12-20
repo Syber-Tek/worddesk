@@ -9,7 +9,6 @@ import BibleView from "./components/views/BibleView";
 import SongsView from "./components/views/SongsView";
 import PlanView from "./components/views/PlanView";
 import SettingsView from "./components/views/SettingsView";
-import LivePreview from "./components/LivePreview";
 import AddItemModal from "./components/modals/AddItemModal";
 import SplashScreen from "./components/SplashScreen";
 import { stepScale, getFontScaleLabel } from "./lib/fontScale.js";
@@ -1473,7 +1472,7 @@ export default function App() {
       const key = e.key.toLowerCase();
 
       // Quick Tab Switcher: 1-5
-      if (e.key >= "1" && e.key <= "6") {
+      if (e.key >= "1" && e.key <= "5") {
         e.preventDefault();
         const tabMap = {
           "1": "home",
@@ -1481,7 +1480,6 @@ export default function App() {
           "3": "bible",
           "4": "songs",
           "5": "settings",
-          "6": "preview",
         };
         if (tabMap[e.key]) {
           setActiveTab(tabMap[e.key]);
@@ -1614,13 +1612,6 @@ export default function App() {
               nextSlide={nextSlide}
               handlePresentNow={handlePresentItemNow}
               handleStageNext={handleSelectItem}
-              themeMode={effectiveTheme}
-            />
-          )}
-
-          {activeTab === "preview" && (
-            <LivePreview
-              payload={outputPayload}
               themeMode={effectiveTheme}
             />
           )}
@@ -1762,6 +1753,7 @@ export default function App() {
       <CurrentNextRail
         currentSlide={currentSlide}
         nextSlide={nextSlide}
+        outputPayload={outputPayload}
         isLive={isLive}
         isBlack={isBlack}
         isBlank={isBlank}
