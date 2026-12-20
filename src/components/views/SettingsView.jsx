@@ -78,6 +78,8 @@ export default function SettingsView({
   setAutoAdvanceSeconds,
   lowerThirdMode = "fullscreen",
   setLowerThirdMode,
+  overlay = {},
+  setOverlay,
   isFullscreenActive = true,
   setFullscreenActive,
 }) {
@@ -215,6 +217,8 @@ export default function SettingsView({
             setAutoAdvanceSeconds={setAutoAdvanceSeconds}
             lowerThirdMode={lowerThirdMode}
             setLowerThirdMode={setLowerThirdMode}
+            overlay={overlay}
+            setOverlay={setOverlay}
             outputTheme={outputTheme}
             setOutputTheme={setOutputTheme}
             outputBgImage={outputBgImage}

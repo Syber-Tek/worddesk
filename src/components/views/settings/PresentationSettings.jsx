@@ -35,6 +35,8 @@ export default function PresentationSettings({
   setAutoAdvanceSeconds,
   lowerThirdMode = "fullscreen",
   setLowerThirdMode,
+  overlay = {},
+  setOverlay,
 }) {
   return (
     <div className="space-y-5">
@@ -771,6 +773,93 @@ export default function PresentationSettings({
             <option value="lower-third">Lower-third banner</option>
             <option value="chroma">Lower-third on chroma green</option>
           </select>
+        </div>
+
+        <div className="p-4 rounded border border-border bg-surface space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="font-semibold text-xs text-text-primary">
+                Overlay / Watermark
+              </div>
+              <div className="text-[11px] text-text-secondary">
+                A logo or mark shown on top of every slide, independent of what
+                is on air.
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={Boolean(overlay.enabled)}
+              onChange={(e) =>
+                setOverlay && setOverlay((o) => ({ ...o, enabled: e.target.checked }))
+              }
+              className="accent-accent w-4 h-4 cursor-pointer"
+            />
+          </div>
+
+          {overlay.enabled && (
+            <>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  placeholder="No image chosen"
+                  value={overlay.image || ""}
+                  className="flex-1 text-xs rounded px-3 py-1.5 outline-none border border-border bg-raised text-text-primary placeholder:text-text-muted"
+                />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const result = await window.api.pickMediaFiles();
+                    if (!result || !result.success) return;
+                    const picked = (result.media || []).find((m) => m.kind === "image");
+                    if (!picked) return;
+                    const map = await window.api.resolveMediaUrls([picked.storedName]);
+                    const url = map?.[picked.storedName]?.url;
+                    if (url && setOverlay) setOverlay((o) => ({ ...o, image: url }));
+                  }}
+                  className="px-3 py-1.5 bg-accent hover:bg-accent/90 text-bg font-bold rounded text-xs cursor-pointer"
+                >
+                  Browse Image
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold mb-1 text-text-primary">
+                    Corner
+                  </label>
+                  <select
+                    value={overlay.position || "top-right"}
+                    onChange={(e) =>
+                      setOverlay && setOverlay((o) => ({ ...o, position: e.target.value }))
+                    }
+                    className="w-full text-xs rounded px-2.5 py-1.5 outline-none border border-border bg-raised text-text-primary"
+                  >
+                    <option value="top-left">Top left</option>
+                    <option value="top-right">Top right</option>
+                    <option value="bottom-left">Bottom left</option>
+                    <option value="bottom-right">Bottom right</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold mb-1 text-text-primary">
+                    Size
+                  </label>
+                  <select
+                    value={overlay.size || "medium"}
+                    onChange={(e) =>
+                      setOverlay && setOverlay((o) => ({ ...o, size: e.target.value }))
+                    }
+                    className="w-full text-xs rounded px-2.5 py-1.5 outline-none border border-border bg-raised text-text-primary"
+                  >
+                    <option value="small">Small</option>
+                    <option value="medium">Medium</option>
+                    <option value="large">Large</option>
+                  </select>
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         <FontScaleSlider

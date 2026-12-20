@@ -37,6 +37,8 @@ export default function usePresentationOutput({
   countdown = {},
   autoAdvanceSeconds = 0,
   lowerThirdMode = "fullscreen",
+  overlay = {},
+  hymnTranspose = 0,
 }) {
   const [currentSlide, setCurrentSlide] = useState(null);
   const [nextSlide, setNextSlide] = useState({});
@@ -93,6 +95,7 @@ export default function usePresentationOutput({
       // Not media, but the same rule applies: a field every present path would
       // otherwise drop. The announcement layout reads it.
       announcementTemplate: slide?.announcementTemplate || null,
+      chords: slide?.chords || null,
     };
   };
 
@@ -225,6 +228,13 @@ export default function usePresentationOutput({
           // gets a full ring even though only one field is sent.
           autoAdvanceSeconds: Number(autoAdvanceSeconds) || 0,
           lowerThirdMode: lowerThirdMode || "fullscreen",
+          // A persistent logo/watermark layer, independent of the slide.
+          overlayImage: overlay.enabled ? overlay.image || "" : "",
+          overlayPosition: overlay.position || "top-right",
+          overlaySize: overlay.size || "medium",
+          // Semitones. The output window transposes the chord layer, so the
+          // stored lyrics stay in the original key.
+          hymnTranspose: Number(hymnTranspose) || 0,
           // mediaName is a stored filename, not a path. The output window
           // resolves it to a file:// URL via IPC so path logic stays in main.
           ...mediaOverrides(currentSlide),
@@ -268,6 +278,8 @@ export default function usePresentationOutput({
       countdown,
       autoAdvanceSeconds,
       lowerThirdMode,
+      overlay,
+      hymnTranspose,
     ],
   );
 

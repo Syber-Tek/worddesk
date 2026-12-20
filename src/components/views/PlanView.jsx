@@ -20,7 +20,10 @@ import {
   FaGripVertical,
   FaYoutube,
   FaImage,
+  FaLayerGroup,
+  FaChevronDown,
 } from "react-icons/fa6";
+import { stripRichText } from "../../lib/richText.js";
 
 export default function PlanView({
   playlist = [],
@@ -39,12 +42,59 @@ export default function PlanView({
   handleOpenPlanFromFile,
   handleLoadRecentPlan,
   handleClearPlan,
+  handleSetItemGroup,
   themeMode,
 }) {
   const isLight = themeMode === "light";
   const [showRecentMenu, setShowRecentMenu] = useState(false);
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [dragOverIndex, setDragOverIndex] = useState(null);
+  const [groupEditingId, setGroupEditingId] = useState(null);
+  const [groupDraft, setGroupDraft] = useState("");
+  const [collapsedGroups, setCollapsedGroups] = useState(() => {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem("worddesk_collapsed_groups") || "{}",
+      );
+      return saved && typeof saved === "object" ? saved : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const toggleGroup = (group) => {
+    setCollapsedGroups((prev) => {
+      const next = { ...prev, [group]: !prev[group] };
+      try {
+        localStorage.setItem("worddesk_collapsed_groups", JSON.stringify(next));
+      } catch {
+        // A full or blocked localStorage only costs the remembered state.
+      }
+      return next;
+    });
+  };
+
+  // Consecutive items sharing a group render under one header. Collapsed groups
+  // hide their items but keep the original playlist index for drag and drop.
+  const rows = [];
+  let activeGroup = "";
+  for (let index = 0; index < playlist.length; index++) {
+    const item = playlist[index];
+    const group = item.group || "";
+    if (group !== activeGroup) {
+      activeGroup = group;
+      if (group) {
+        rows.push({
+          kind: "group",
+          group,
+          count: playlist.filter((entry) => entry.group === group).length,
+          key: `group-${group}-${index}`,
+        });
+      }
+    }
+    if (group && collapsedGroups[group]) continue;
+    rows.push({ kind: "item", item, index, key: item.id || `item-${index}` });
+  }
 
   return (
     <div className="@container space-y-4 max-w-4xl w-full mx-auto">
@@ -256,7 +306,37 @@ export default function PlanView({
           </div>
         ) : (
           <div className="space-y-2">
-            {playlist.map((item, index) => {
+            {rows.map((row) => {
+              if (row.kind === "group") {
+                const collapsed = Boolean(collapsedGroups[row.group]);
+                return (
+                  <div
+                    key={row.key}
+                    className={`flex items-center justify-between gap-2 px-1 pt-2 pb-1 border-b ${
+                      isLight ? "border-[#E5E7EB]" : "border-[#2A2C31]"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(row.group)}
+                      className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-accent cursor-pointer"
+                    >
+                      <FaChevronDown
+                        size={10}
+                        className={`transition-transform ${collapsed ? "-rotate-90" : ""}`}
+                      />
+                      {row.group}
+                    </button>
+                    <span
+                      className={`text-[10px] ${isLight ? "text-[#6B7280]" : "text-[#9B9CA3]"}`}
+                    >
+                      {row.count} item{row.count === 1 ? "" : "s"}
+                    </span>
+                  </div>
+                );
+              }
+
+              const { item, index } = row;
               const isItemYouTube = item.mediaType === "youtube" || item.type === "YouTube Video";
               const isItemOnlineImage = (item.mediaType === "image" || item.type === "Online Image") && !!item.mediaUrl;
               const isDragging = draggedIndex === index;
@@ -347,6 +427,11 @@ export default function PlanView({
                           {item.type || "Slide"}
                         </span>
                       )}
+                      {item.group && (
+                        <span className="text-[9px] uppercase font-mono px-1.5 py-0.5 rounded border shrink-0 bg-accent/10 text-accent border-accent/30 font-semibold">
+                          {item.group}
+                        </span>
+                      )}
                     </div>
                     <p
                       className={`text-[11px] truncate mt-0.5 ${
@@ -357,8 +442,35 @@ export default function PlanView({
                         ? `${item.mediaType} · ${
                             item.mediaFit === "cover" ? "Fill screen" : "Show whole"
                           }${item.mediaMuted === false ? " · sound on" : ""}`
-                        : item.content}
+                        : stripRichText(item.content || "")}
                     </p>
+                    {groupEditingId === item.id && (
+                      <input
+                        autoFocus
+                        value={groupDraft}
+                        onChange={(e) => setGroupDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === "Escape") {
+                            if (e.key === "Enter" && handleSetItemGroup) {
+                              handleSetItemGroup(item.id, groupDraft.trim());
+                            }
+                            setGroupEditingId(null);
+                          }
+                        }}
+                        onBlur={() => {
+                          if (handleSetItemGroup) {
+                            handleSetItemGroup(item.id, groupDraft.trim());
+                          }
+                          setGroupEditingId(null);
+                        }}
+                        placeholder="Group name (empty removes it)"
+                        className={`mt-1 w-full max-w-60 text-[10px] rounded px-2 py-1 outline-none border ${
+                          isLight
+                            ? "bg-white border-[#E5E7EB] text-[#111827]"
+                            : "bg-surface border-border text-text-primary"
+                        }`}
+                      />
+                    )}
                   </div>
                 </div>
 
@@ -372,6 +484,20 @@ export default function PlanView({
                       Missing — Relink
                     </button>
                   )}
+                  <button
+                    onClick={() => {
+                      setGroupEditingId(item.id);
+                      setGroupDraft(item.group || "");
+                    }}
+                    title="Assign this item to a group"
+                    className={`p-1.5 border rounded transition cursor-pointer ${
+                      isLight
+                        ? "bg-[#FFFFFF] hover:bg-[#F3F4F6] border-[#E5E7EB]"
+                        : "bg-raised hover:bg-hover border-border"
+                    }`}
+                  >
+                    <FaLayerGroup size={11} className="text-accent" />
+                  </button>
                   <button
                     onClick={() => handleEditItem && handleEditItem(item)}
                     title="Edit this item"

@@ -8,11 +8,13 @@
 
 const SECTION_TAG = /^\s*[\[{]\s*(.+?)\s*[\]}]\s*$/;
 
+import { stripChords } from './chords.js';
+
 const chunk = (lines, perSlide) => {
-  if (!Number.isFinite(perSlide) || perSlide < 1) return [lines.join("\n")];
+  if (!Number.isFinite(perSlide) || perSlide < 1) return [lines];
   const out = [];
   for (let i = 0; i < lines.length; i += perSlide) {
-    out.push(lines.slice(i, i + perSlide).join("\n"));
+    out.push(lines.slice(i, i + perSlide));
   }
   return out;
 };
@@ -51,11 +53,18 @@ export const splitHymnSlides = (lyrics, linesPerSlide = "all") => {
   const slides = [];
   for (const section of sections) {
     const lines = section.lines.filter((line) => line.trim());
-    for (const text of chunk(lines, perSlide)) {
-      slides.push({ label: section.label, text });
+    for (const group of chunk(lines, perSlide)) {
+      const chords = group.some((line) => stripChords(line) !== line)
+        ? group.join("\n")
+        : null;
+      slides.push({
+        label: section.label,
+        text: group.map(stripChords).join("\n"),
+        chords,
+      });
     }
   }
-  return slides.length > 0 ? slides : [{ label: "", text: "" }];
+  return slides.length > 0 ? slides : [{ label: "", text: "", chords: null }];
 };
 
 // Text-only helper kept for callers that do not care about section labels.
@@ -71,6 +80,7 @@ export const buildHymnDeck = (item, linesPerSlide = "all") => {
     id: `hymn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     title: item.title || "Untitled",
     content: slide.text,
+    chords: slide.chords,
     section: slide.label,
     type: "Hymn",
     hymnLabel,

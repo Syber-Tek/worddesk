@@ -14,6 +14,7 @@ import {
   resolveHymnCategory,
 } from "../../lib/hymnCategories";
 import SongEditorModal from "../modals/SongEditorModal";
+import { stripChords } from "../../lib/chords.js";
 export default function SongsView({
   handleStageNext,
   handlePresentNow,
@@ -355,7 +356,7 @@ export default function SongsView({
                     <pre
                       className={`font-sans text-sm leading-relaxed whitespace-pre-wrap ${headingClass}`}
                     >
-                      {selectedLyrics}
+                      {stripChords(selectedLyrics)}
                     </pre>
                   ) : (
                     <p className={`text-xs ${labelClass} animate-pulse`}>

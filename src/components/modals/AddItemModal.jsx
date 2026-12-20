@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Plus, CloseSquare, Edit } from "react-iconly";
 import { FaYoutube, FaImage } from "react-icons/fa6";
 import { isVideo, defaultFit } from "../../lib/mediaKinds.js";
 import { MediaThumb, extractYouTubeId } from "../MediaSlide";
+import RichText from "../RichText";
 
 const MEDIA_TYPE = "Media Slide";
 
@@ -31,6 +32,8 @@ export default function AddItemModal({
   const [previewIdx, setPreviewIdx] = useState(0);
   const [muted, setMuted] = useState(true);
   const [announcementTemplate, setAnnouncementTemplate] = useState("speaker");
+  const [richColor, setRichColor] = useState("#D4A94A");
+  const contentRef = useRef(null);
   const [picking, setPicking] = useState(false);
   const [pickError, setPickError] = useState("");
 
@@ -121,6 +124,30 @@ export default function AddItemModal({
     } finally {
       setPicking(false);
     }
+  };
+
+  // Wrap the textarea selection in a rich-text tag. With no selection it
+  // inserts "text" so the operator can see the tag took effect.
+  const wrapContent = (open, close) => {
+    const el = contentRef.current;
+    const value = newItemContent;
+    if (!el) {
+      setNewItemContent(value + open + close);
+      return;
+    }
+    const start = el.selectionStart ?? value.length;
+    const end = el.selectionEnd ?? value.length;
+    const selected = value.slice(start, end) || "text";
+    setNewItemContent(
+      value.slice(0, start) + open + selected + close + value.slice(end),
+    );
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(
+        start + open.length,
+        start + open.length + selected.length,
+      );
+    });
   };
 
   const submit = (e) => {
@@ -497,7 +524,37 @@ export default function AddItemModal({
             >
               Slide Body Content / Text
             </label>
+
+            {newItemType === "Custom Slide" && (
+              <div className="flex flex-wrap items-center gap-1 mb-1">
+                <button type="button" title="Bold" onClick={() => wrapContent("<b>", "</b>")} className={`${btnCls} px-2 py-1 font-bold`}>B</button>
+                <button type="button" title="Italic" onClick={() => wrapContent("<i>", "</i>")} className={`${btnCls} px-2 py-1 italic`}>I</button>
+                <button type="button" title="Underline" onClick={() => wrapContent("<u>", "</u>")} className={`${btnCls} px-2 py-1 underline`}>U</button>
+                <input
+                  type="color"
+                  title="Text colour"
+                  value={richColor}
+                  onChange={(e) => setRichColor(e.target.value)}
+                  className="h-6 w-6 rounded border cursor-pointer bg-transparent"
+                />
+                <button type="button" onClick={() => wrapContent(`<color value="${richColor}">`, "</color>")} className={`${btnCls} px-2 py-1`}>Color</button>
+                <select
+                  onChange={(e) => {
+                    if (e.target.value) wrapContent(`<size value="${e.target.value}">`, "</size>");
+                    e.target.value = "";
+                  }}
+                  className={`${btnCls} px-1 py-1`}
+                >
+                  <option value="">Size…</option>
+                  <option value="0.8">Small</option>
+                  <option value="1.4">Large</option>
+                  <option value="2">Huge</option>
+                </select>
+              </div>
+            )}
+
             <textarea
+              ref={contentRef}
               rows={3}
               placeholder="Enter scripture verse, song stanza, or announcement text..."
               value={newItemContent}
@@ -508,6 +565,13 @@ export default function AddItemModal({
                   : "bg-[#1C1D21] border-[#2A2C31] text-text-primary placeholder-[#6B6C73]"
               }`}
             />
+
+            {newItemType === "Custom Slide" && newItemContent && (
+              <div className={`mt-2 rounded border px-3 py-2 text-xs whitespace-pre-wrap ${isLight ? "bg-[#F9FAFB] border-[#E5E7EB]" : "bg-[#1C1D21] border-[#2A2C31]"}`}>
+                <div className="text-[10px] uppercase tracking-wider opacity-60 mb-1">Preview</div>
+                <RichText text={newItemContent} />
+              </div>
+            )}
           </div>
 
           {isAnnouncement && (

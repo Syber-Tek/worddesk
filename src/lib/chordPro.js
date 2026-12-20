@@ -31,8 +31,10 @@ export function parseChordPro(text) {
       body.push('')
       continue
     }
-    // Drop any remaining directive and every inline chord.
-    body.push(line.replace(/\{[^}]*\}/g, '').replace(/\[[^\]]*\]/g, ''))
+    // Drop any remaining directive but keep inline chords: the deck builder
+    // splits them into a chord layer plus plain text, so a hymn can show chords
+    // and still read cleanly.
+    body.push(line.replace(/\{[^}]*\}/g, ''))
   }
 
   const lyrics = body

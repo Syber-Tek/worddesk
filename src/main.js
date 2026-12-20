@@ -653,12 +653,15 @@ ipcMain.handle('get-login-item', () => {
 // Handler (Promise) so the renderer gets a real window count back for toasts.
 const setPresentationFullscreen = (fullscreen) => {
   const isFull = Boolean(fullscreen);
+  const primaryId = screen.getPrimaryDisplay().id;
   let affected = 0;
-  for (const win of presentationWindows.values()) {
-    if (win && !win.isDestroyed()) {
-      win.setFullScreen(isFull);
-      affected++;
-    }
+  for (const [displayId, win] of presentationWindows) {
+    if (!win || win.isDestroyed()) continue;
+    // The primary-display window is a mirror/preview, never fullscreen: it
+    // would cover the control window the operator is working in.
+    if (Number(displayId) === primaryId) continue;
+    win.setFullScreen(isFull);
+    affected++;
   }
   return { success: true, windows: affected };
 };
@@ -873,12 +876,20 @@ const createPresentationWindow = (display) => {
   const appIcon = getAppIcon();
 
   const win = new BrowserWindow({
-    x: bounds.x,
-    y: bounds.y,
-    width: bounds.width,
-    height: bounds.height,
-    fullscreen: !isPrimary,
-    title: 'WordDesk - Live Projector Output',
+    // The primary display gets a windowed mirror/preview; real projectors get
+    // the whole display in fullscreen.
+    ...(isPrimary
+      ? { width: 960, height: 540 }
+      : {
+          x: bounds.x,
+          y: bounds.y,
+          width: bounds.width,
+          height: bounds.height,
+          fullscreen: true,
+        }),
+    title: isPrimary
+      ? 'WordDesk - Mirror / Preview Output'
+      : 'WordDesk - Live Projector Output',
     icon: appIcon,
     autoHideMenuBar: true,
     backgroundColor: '#000000',
@@ -903,9 +914,13 @@ const createPresentationWindow = (display) => {
 
   // Exactly one projector window is allowed to play video sound, otherwise a
   // two-projector setup plays the same clip twice. The lowest open display id owns
-  // audio, so the sound moves to another window if this one is closed.
+  // audio, so the sound moves to another window if this one is closed. The
+  // primary-display mirror is a preview and never owns audio: it can be opened
+  // before or after a projector, and reassigning audio would need a reload.
   const openIds = Array.from(presentationWindows.keys()).map(Number).sort((a, b) => a - b);
-  const audioOwner = openIds[0] === Number(display.id);
+  const primaryId = screen.getPrimaryDisplay().id;
+  const nonPrimary = openIds.filter((id) => id !== primaryId);
+  const audioOwner = nonPrimary[0] === Number(display.id);
 
   const baseUrl = process.env.ELECTRON_RENDERER_URL || `file://${path.join(__dirname, '../renderer/index.html')}`;
   const presentationUrl = `${baseUrl}?window=presentation&audio=${audioOwner ? 1 : 0}`;

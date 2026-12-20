@@ -12,6 +12,7 @@ import {
 import { FaDisplay, FaEraser, FaEyeSlash, FaLock, FaLockOpen, FaTextHeight } from 'react-icons/fa6'
 import { MediaThumb } from './MediaSlide'
 import FontScaleSlider from './FontScaleSlider'
+import { stripRichText } from '../lib/richText.js'
 
 export default function CurrentNextRail({
   currentSlide,
@@ -24,6 +25,8 @@ export default function CurrentNextRail({
   hymnDeckActive = false,
   hymnSections = [],
   onJumpHymnSection,
+  hymnTranspose = 0,
+  setHymnTranspose,
   presentNextDisabled,
   presentPrevDisabled,
   handleTransportPrev,
@@ -180,7 +183,7 @@ export default function CurrentNextRail({
                   {nextSlide.title || nextSlide.ref}
                 </h4>
                 <p className={`text-[11px] line-clamp-2 mt-0.5 ${isLight ? 'text-[#4B5563]' : 'text-[#9B9CA3]'}`}>
-                  {nextSlide.content || nextSlide.text}
+                  {stripRichText(nextSlide.content || nextSlide.text || "")}
                 </p>
               </>
             ) : (
@@ -225,6 +228,58 @@ export default function CurrentNextRail({
                   {section.label}
                 </button>
               ))}
+            </div>
+          </div>
+        )}
+        {/* Live chord transpose for the hymn on air */}
+        {hymnDeckActive && setHymnTranspose && (
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className={`text-[10px] uppercase font-bold tracking-wider ${
+                isLight ? 'text-[#6B7280]' : 'text-[#9B9CA3]'
+              }`}
+            >
+              Chords
+            </span>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setHymnTranspose((t) => Math.max(-11, t - 1))}
+                title="Transpose down a semitone"
+                className={`px-1.5 py-0.5 rounded border text-[11px] font-bold cursor-pointer ${
+                  isLight
+                    ? 'bg-[#E5E7EB] border-[#D1D5DB] text-[#374151]'
+                    : 'bg-[#24262B] border-[#2A2C31] text-[#9B9CA3]'
+                }`}
+              >
+                ♭
+              </button>
+              <span
+                className={`w-8 text-center font-mono text-[11px] font-bold ${
+                  isLight ? 'text-[#111827]' : 'text-text-primary'
+                }`}
+              >
+                {hymnTranspose > 0 ? `+${hymnTranspose}` : hymnTranspose}
+              </span>
+              <button
+                onClick={() => setHymnTranspose((t) => Math.min(11, t + 1))}
+                title="Transpose up a semitone"
+                className={`px-1.5 py-0.5 rounded border text-[11px] font-bold cursor-pointer ${
+                  isLight
+                    ? 'bg-[#E5E7EB] border-[#D1D5DB] text-[#374151]'
+                    : 'bg-[#24262B] border-[#2A2C31] text-[#9B9CA3]'
+                }`}
+              >
+                ♯
+              </button>
+              {hymnTranspose !== 0 && (
+                <button
+                  onClick={() => setHymnTranspose(0)}
+                  title="Back to the original key"
+                  className="px-1.5 py-0.5 rounded text-[10px] text-accent hover:underline cursor-pointer"
+                >
+                  reset
+                </button>
+              )}
             </div>
           </div>
         )}

@@ -264,6 +264,11 @@ export default function App() {
     return localStorage.getItem("church_presenter_hymn_lines") || "all";
   });
 
+  // Semitones applied to displayed chords. Stored lyrics keep the original key.
+  const [hymnTranspose, setHymnTranspose] = useState(() => {
+    return Number(localStorage.getItem("church_presenter_hymn_transpose")) || 0;
+  });
+
   // Pre-service countdown. The configured fields persist; a running countdown
   // does not survive a restart.
   const [countdown, setCountdown] = useState(() => {
@@ -292,6 +297,15 @@ export default function App() {
   // fullscreen | lower-third | chroma (green background for keyers).
   const [lowerThirdMode, setLowerThirdMode] = useState(() => {
     return localStorage.getItem("church_presenter_lower_third") || "fullscreen";
+  });
+
+  // Persistent watermark over the output: { enabled, image, position, size }.
+  const [overlay, setOverlay] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("church_presenter_overlay") || "{}");
+    } catch {
+      return {};
+    }
   });
 
   const [isFullscreenActive, setFullscreenActive] = useState(() => {
@@ -391,6 +405,13 @@ export default function App() {
 
   useEffect(() => {
     localStorage.setItem(
+      "church_presenter_hymn_transpose",
+      String(hymnTranspose),
+    );
+  }, [hymnTranspose]);
+
+  useEffect(() => {
+    localStorage.setItem(
       "church_presenter_countdown",
       JSON.stringify({
         minutes: countdown.minutes,
@@ -410,6 +431,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("church_presenter_lower_third", lowerThirdMode);
   }, [lowerThirdMode]);
+
+  useEffect(() => {
+    localStorage.setItem("church_presenter_overlay", JSON.stringify(overlay));
+  }, [overlay]);
 
   useEffect(() => {
     localStorage.setItem(
@@ -517,6 +542,16 @@ export default function App() {
     if (playlist.length === 0) return;
     setPlaylist([]);
     toast.info("Cleared Service Order playlist");
+  };
+
+  // Items are grouped by adjacency: consecutive items with the same group render
+  // under one collapsible header. The field rides along in saved plan files.
+  const handleSetItemGroup = (id, group) => {
+    setPlaylist((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, group: group || undefined } : item,
+      ),
+    );
   };
 
   const [showAddModal, setShowAddModal] = useState(false);
@@ -965,6 +1000,8 @@ export default function App() {
     countdown,
     autoAdvanceSeconds,
     lowerThirdMode,
+    overlay,
+    hymnTranspose,
   });
 
   // Auto-advance steps hymn stanzas / scripture on a timer, but only while the
@@ -1606,6 +1643,7 @@ export default function App() {
               handleOpenPlanFromFile={handleOpenPlanFromFile}
               handleLoadRecentPlan={handleLoadRecentPlan}
               handleClearPlan={handleClearPlan}
+              handleSetItemGroup={handleSetItemGroup}
               themeMode={effectiveTheme}
             />
           )}
@@ -1670,6 +1708,8 @@ export default function App() {
               setAutoAdvanceSeconds={setAutoAdvanceSeconds}
               lowerThirdMode={lowerThirdMode}
               setLowerThirdMode={setLowerThirdMode}
+              overlay={overlay}
+              setOverlay={setOverlay}
               isFullscreenActive={isFullscreenActive}
               setFullscreenActive={setFullscreenActive}
             />
@@ -1693,6 +1733,8 @@ export default function App() {
           active: index === hymnDeckIndex,
         }))}
         onJumpHymnSection={jumpToHymnSection}
+        hymnTranspose={hymnTranspose}
+        setHymnTranspose={setHymnTranspose}
         presentNextDisabled={presentNextDisabled}
         presentPrevDisabled={presentPrevDisabled}
         handleTransportPrev={handleTransportPrev}
