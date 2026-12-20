@@ -211,48 +211,69 @@ export default function AboutSettings({
             >
               <li>
                 <span className={`font-semibold ${textTitle}`}>
-                  YouTube Playback Unblocked
+                  NDI Output
                 </span>
-                . Embedded YouTube videos now play reliably on the projector, and a live
-                &quot;Can&apos;t Reach YouTube&quot; card warns the operator instead of leaving a
-                black screen when the network drops mid-service.
+                . Publish the live program as the NDI source &quot;WordDesk&quot;
+                for vMix, OBS or NDI Studio Monitor, from Settings → Display &amp;
+                Projector.
               </li>
               <li>
                 <span className={`font-semibold ${textTitle}`}>
-                  Translation-Aware Scripture
+                  Streaming Lower-Thirds
                 </span>
-                . Service plan verses remember their translation — the code in a reference like
-                &quot;Yohane 3:16 (TWIRV)&quot; is read automatically, Twi and Ewe book names are
-                recognised, and the Bible reader switches to that version on its own.
+                . Switch the output to a lower-third banner, or to a chroma-green
+                background for OBS / ATEM keyers, in Settings → Presentation.
               </li>
               <li>
                 <span className={`font-semibold ${textTitle}`}>
-                  Plan-Accurate Verse Stepping
+                  Overlays
                 </span>
-                . Present Next follows the passage saved in the plan (book, chapter and verse)
-                rather than wherever the reader happened to be, and the verse text is shown
-                exactly as planned — including fully offline.
+                . Keep a logo, custom text or a live clock on screen over any
+                slide, in any corner.
               </li>
               <li>
                 <span className={`font-semibold ${textTitle}`}>
-                  Edit Jumps Straight to the Source
+                  Countdown &amp; Auto-Advance
                 </span>
-                . Editing a scripture opens the Bible reader at that passage, and editing a hymn
-                opens the Song library with its search already filled in.
+                . A pre-service countdown with an optional service-start clock,
+                and timed scripture / hymn advancement with a ring on the
+                projector.
               </li>
               <li>
                 <span className={`font-semibold ${textTitle}`}>
-                  Simpler Online Media
+                  Chords &amp; Transpose
                 </span>
-                . Web-URL image slides have been retired — local images, videos and PDFs plus
-                YouTube streams remain fully supported, with one less way for a service to break.
+                . ChordPro chords now display above the lyrics and can be
+                transposed live from the rail, without changing the saved song.
+              </li>
+              <li>
+                <span className={`font-semibold ${textTitle}`}>
+                  Song Editor &amp; Quick Jump
+                </span>
+                . Write songs with tagged sections (Verse, Chorus, Bridge…) and
+                jump straight to a section while presenting.
+              </li>
+              <li>
+                <span className={`font-semibold ${textTitle}`}>
+                  Slide Actions
+                </span>
+                . Let any plan item advance or clear the output automatically
+                after a set number of seconds.
+              </li>
+              <li>
+                <span className={`font-semibold ${textTitle}`}>
+                  Planning &amp; Output Polish
+                </span>
+                . Collapsible groups in the service plan, a mirror / preview
+                window on the main display, rich text for custom slides, and a
+                fade between slides.
               </li>
             </ul>
           </div>
 
           <div className="pt-4 text-center border-t border-current/10">
             <p className={`text-xs ${textSub}`}>
-              © 2026 WordDesk. All rights reserved.
+              © 2026 Syber-Tek · WordDesk is free software under the GPL-3.0.
             </p>
           </div>
         </div>
