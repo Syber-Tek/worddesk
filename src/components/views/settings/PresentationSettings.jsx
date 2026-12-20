@@ -858,6 +858,28 @@ export default function PresentationSettings({
                   </select>
                 </div>
               </div>
+
+              <input
+                type="text"
+                placeholder="Overlay text (optional)"
+                value={overlay.text || ""}
+                onChange={(e) =>
+                  setOverlay && setOverlay((o) => ({ ...o, text: e.target.value }))
+                }
+                className="w-full text-xs rounded px-3 py-1.5 outline-none border border-border bg-raised text-text-primary placeholder:text-text-muted"
+              />
+
+              <label className="flex items-center gap-2 text-[11px] text-text-secondary cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(overlay.showClock)}
+                  onChange={(e) =>
+                    setOverlay && setOverlay((o) => ({ ...o, showClock: e.target.checked }))
+                  }
+                  className="accent-accent w-4 h-4 cursor-pointer"
+                />
+                Show a live clock
+              </label>
             </>
           )}
         </div>

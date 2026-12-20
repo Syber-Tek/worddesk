@@ -870,16 +870,47 @@ function getAppIcon(themeMode = 'dark') {
   return undefined;
 }
 
+// The primary-display mirror is a window, not a fullscreen output, so its size
+// is remembered between runs. Only width/height: it always opens on the primary
+// display, and a saved position could land off-screen after a monitor change.
+const mirrorStatePath = () => path.join(app.getPath('userData'), 'mirror-window.json');
+const readMirrorSize = () => {
+  try {
+    const saved = JSON.parse(fs.readFileSync(mirrorStatePath(), 'utf-8'));
+    if (saved && Number.isFinite(saved.width) && Number.isFinite(saved.height)) {
+      return { width: Math.max(480, saved.width), height: Math.max(270, saved.height) };
+    }
+  } catch {
+    // No saved size yet.
+  }
+  return { width: 1280, height: 720 };
+};
+const saveMirrorSize = (win) => {
+  try {
+    const { width, height } = win.getContentBounds();
+    fs.writeFileSync(mirrorStatePath(), JSON.stringify({ width, height }), 'utf-8');
+  } catch {
+    // A read-only userData folder only costs the remembered size.
+  }
+};
+
 const createPresentationWindow = (display) => {
   const isPrimary = display.id === screen.getPrimaryDisplay().id;
   const bounds = display.bounds;
   const appIcon = getAppIcon();
+  const mirrorSize = isPrimary ? readMirrorSize() : null;
 
   const win = new BrowserWindow({
     // The primary display gets a windowed mirror/preview; real projectors get
     // the whole display in fullscreen.
     ...(isPrimary
-      ? { width: 960, height: 540 }
+      ? {
+          useContentSize: true,
+          width: mirrorSize.width,
+          height: mirrorSize.height,
+          minWidth: 480,
+          minHeight: 270,
+        }
       : {
           x: bounds.x,
           y: bounds.y,
@@ -908,6 +939,9 @@ const createPresentationWindow = (display) => {
   watchForBlankWindows(win, `projector ${display.id}`);
 
   presentationWindows.set(String(display.id), win);
+  win.on('close', () => {
+    if (isPrimary) saveMirrorSize(win);
+  });
   win.on('closed', () => {
     presentationWindows.delete(String(display.id));
   });

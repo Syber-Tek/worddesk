@@ -200,6 +200,20 @@ function ChordLines({ lines, className, style }) {
   );
 }
 
+// Wall clock for the overlay, ticking once a second.
+function OverlayClock() {
+  const [now, setNow] = useState(new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <span className="text-accent font-mono font-bold text-lg px-2 py-1 rounded bg-black/40">
+      {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+    </span>
+  );
+}
+
 export default function PresentationOutputWindow() {
   const [slideData, setSlideData] = useState({});
   // A media slide stores only a filename. The main process turns it into a
@@ -262,13 +276,29 @@ export default function PresentationOutputWindow() {
   const overlaySizeClass =
     { small: "h-10", medium: "h-16", large: "h-24" }[slideData.overlaySize] ||
     "h-16";
-  const overlayNode = slideData.overlayImage ? (
-    <img
-      src={slideData.overlayImage}
-      alt=""
-      className={`pointer-events-none fixed z-50 object-contain drop-shadow-lg ${overlayPositionClass} ${overlaySizeClass}`}
-    />
-  ) : null;
+  const overlayAlign = overlayPositionClass.includes("left")
+    ? "items-start"
+    : "items-end";
+  const overlayNode =
+    slideData.overlayImage || slideData.overlayText || slideData.overlayClock ? (
+      <div
+        className={`pointer-events-none fixed z-50 flex flex-col gap-1 drop-shadow-lg ${overlayAlign} ${overlayPositionClass}`}
+      >
+        {slideData.overlayImage && (
+          <img
+            src={slideData.overlayImage}
+            alt=""
+            className={`object-contain ${overlaySizeClass}`}
+          />
+        )}
+        {slideData.overlayText && (
+          <span className="text-accent font-bold text-lg px-2 py-1 rounded bg-black/40">
+            {slideData.overlayText}
+          </span>
+        )}
+        {slideData.overlayClock && <OverlayClock />}
+      </div>
+    ) : null;
 
   // Explicit Black Screen Override Mode
   if (slideData.isBlack) {

@@ -33,6 +33,8 @@ export default function AddItemModal({
   const [muted, setMuted] = useState(true);
   const [announcementTemplate, setAnnouncementTemplate] = useState("speaker");
   const [richColor, setRichColor] = useState("#D4A94A");
+  const [autoActionMode, setAutoActionMode] = useState("none");
+  const [autoActionSeconds, setAutoActionSeconds] = useState(10);
   const contentRef = useRef(null);
   const [picking, setPicking] = useState(false);
   const [pickError, setPickError] = useState("");
@@ -50,8 +52,12 @@ export default function AddItemModal({
       setPreviewIdx(0);
       setYoutubeUrl("");
       setAnnouncementTemplate("speaker");
+      setAutoActionMode("none");
+      setAutoActionSeconds(10);
       return;
     }
+    setAutoActionMode(editingItem.autoAction?.mode || "none");
+    setAutoActionSeconds(editingItem.autoAction?.seconds || 10);
     if (editingItem.mediaType === "youtube" || editingItem.type === "YouTube Video") {
       setYoutubeUrl(editingItem.mediaUrl || editingItem.content || "");
       setNewItemType("YouTube Video");
@@ -152,6 +158,13 @@ export default function AddItemModal({
 
   const submit = (e) => {
     e.preventDefault();
+    const autoAction =
+      autoActionMode === "none"
+        ? null
+        : {
+            mode: autoActionMode,
+            seconds: Math.max(1, Number(autoActionSeconds) || 10),
+          };
     if (isYouTube) {
       const vId = extractYouTubeId(youtubeUrl);
       if (!vId) {
@@ -215,6 +228,7 @@ export default function AddItemModal({
         type: newItemType,
         announcementTemplate:
           newItemType === "Announcement" ? announcementTemplate : null,
+        autoAction,
       });
       return;
     }
@@ -226,15 +240,19 @@ export default function AddItemModal({
       newItemTitle.trim() &&
       newItemContent.trim()
     ) {
-      handleAddItem(e, {
-        title: newItemTitle.trim(),
-        content: newItemContent.trim(),
-        type: "Announcement",
-        announcementTemplate,
-      });
+      handleAddItem(
+        e,
+        {
+          title: newItemTitle.trim(),
+          content: newItemContent.trim(),
+          type: "Announcement",
+          announcementTemplate,
+        },
+        { autoAction },
+      );
       return;
     }
-    handleAddItem(e);
+    handleAddItem(e, null, { autoAction });
   };
 
   const labelCls = `text-[11px] block mb-1 font-semibold ${isLight ? "text-[#4B5563]" : "text-[#9B9CA3]"}`;
@@ -592,6 +610,46 @@ export default function AddItemModal({
               </p>
             </div>
           )}
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className={`text-[11px] block mb-1 font-semibold ${isLight ? "text-[#4B5563]" : "text-[#9B9CA3]"}`}>
+                Slide Action
+              </label>
+              <select
+                value={autoActionMode}
+                onChange={(e) => setAutoActionMode(e.target.value)}
+                className={`w-full border rounded px-3 py-2 text-xs outline-none ${
+                  isLight
+                    ? "bg-[#F3F4F6] border-[#E5E7EB] text-[#111827]"
+                    : "bg-[#1C1D21] border-[#2A2C31] text-text-primary"
+                }`}
+              >
+                <option value="none">None (manual)</option>
+                <option value="advance">Advance after…</option>
+                <option value="clear">Clear output after…</option>
+              </select>
+            </div>
+            {autoActionMode !== "none" && (
+              <div>
+                <label className={`text-[11px] block mb-1 font-semibold ${isLight ? "text-[#4B5563]" : "text-[#9B9CA3]"}`}>
+                  Seconds
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="600"
+                  value={autoActionSeconds}
+                  onChange={(e) => setAutoActionSeconds(e.target.value)}
+                  className={`w-full border rounded px-3 py-2 text-xs outline-none ${
+                    isLight
+                      ? "bg-[#F3F4F6] border-[#E5E7EB] text-[#111827]"
+                      : "bg-[#1C1D21] border-[#2A2C31] text-text-primary"
+                  }`}
+                />
+              </div>
+            )}
+          </div>
             </>
           )}
 

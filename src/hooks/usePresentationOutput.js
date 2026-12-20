@@ -96,6 +96,7 @@ export default function usePresentationOutput({
       // otherwise drop. The announcement layout reads it.
       announcementTemplate: slide?.announcementTemplate || null,
       chords: slide?.chords || null,
+      autoAction: slide?.autoAction || null,
     };
   };
 
@@ -151,6 +152,7 @@ export default function usePresentationOutput({
       mediaFit: item.mediaFit || "contain",
       mediaMuted: item.mediaMuted !== false,
       announcementTemplate: item.announcementTemplate || null,
+      autoAction: item.autoAction || null,
     };
   };
 
@@ -230,6 +232,8 @@ export default function usePresentationOutput({
           lowerThirdMode: lowerThirdMode || "fullscreen",
           // A persistent logo/watermark layer, independent of the slide.
           overlayImage: overlay.enabled ? overlay.image || "" : "",
+          overlayText: overlay.enabled ? overlay.text || "" : "",
+          overlayClock: overlay.enabled ? Boolean(overlay.showClock) : false,
           overlayPosition: overlay.position || "top-right",
           overlaySize: overlay.size || "medium",
           // Semitones. The output window transposes the chord layer, so the
