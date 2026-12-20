@@ -90,3 +90,25 @@ body, input, button, select, textarea {
 }
 
 
+
+/* Slide transition: a short fade when the content on air changes. The output
+   window keys this animation on the slide identity, not on every state
+   broadcast, so a running video is never remounted by it. */
+@keyframes wd-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.wd-slide-in {
+  animation: wd-slide-in 220ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wd-slide-in {
+    animation: none;
+  }
+}

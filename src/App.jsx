@@ -264,6 +264,11 @@ export default function App() {
     return localStorage.getItem("church_presenter_hymn_lines") || "all";
   });
 
+  // Semitones applied to displayed chords. Stored lyrics keep the original key.
+  const [hymnTranspose, setHymnTranspose] = useState(() => {
+    return Number(localStorage.getItem("church_presenter_hymn_transpose")) || 0;
+  });
+
   // Pre-service countdown. The configured fields persist; a running countdown
   // does not survive a restart.
   const [countdown, setCountdown] = useState(() => {
@@ -292,6 +297,15 @@ export default function App() {
   // fullscreen | lower-third | chroma (green background for keyers).
   const [lowerThirdMode, setLowerThirdMode] = useState(() => {
     return localStorage.getItem("church_presenter_lower_third") || "fullscreen";
+  });
+
+  // Persistent watermark over the output: { enabled, image, position, size }.
+  const [overlay, setOverlay] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("church_presenter_overlay") || "{}");
+    } catch {
+      return {};
+    }
   });
 
   const [isFullscreenActive, setFullscreenActive] = useState(() => {
@@ -391,6 +405,13 @@ export default function App() {
 
   useEffect(() => {
     localStorage.setItem(
+      "church_presenter_hymn_transpose",
+      String(hymnTranspose),
+    );
+  }, [hymnTranspose]);
+
+  useEffect(() => {
+    localStorage.setItem(
       "church_presenter_countdown",
       JSON.stringify({
         minutes: countdown.minutes,
@@ -410,6 +431,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("church_presenter_lower_third", lowerThirdMode);
   }, [lowerThirdMode]);
+
+  useEffect(() => {
+    localStorage.setItem("church_presenter_overlay", JSON.stringify(overlay));
+  }, [overlay]);
 
   useEffect(() => {
     localStorage.setItem(
@@ -517,6 +542,16 @@ export default function App() {
     if (playlist.length === 0) return;
     setPlaylist([]);
     toast.info("Cleared Service Order playlist");
+  };
+
+  // Items are grouped by adjacency: consecutive items with the same group render
+  // under one collapsible header. The field rides along in saved plan files.
+  const handleSetItemGroup = (id, group) => {
+    setPlaylist((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, group: group || undefined } : item,
+      ),
+    );
   };
 
   const [showAddModal, setShowAddModal] = useState(false);
@@ -965,7 +1000,12 @@ export default function App() {
     countdown,
     autoAdvanceSeconds,
     lowerThirdMode,
+    overlay,
+    hymnTranspose,
   });
+
+  // The plan item currently on air, if one was presented from the plan.
+  const liveItem = playlist.find((item) => item.status === "live");
 
   // Auto-advance steps hymn stanzas / scripture on a timer, but only while the
   // deck still has a next slide: at the end it stops instead of jumping into the
@@ -982,7 +1022,7 @@ export default function App() {
         hymnDeckIndex < hymnDeck.length - 1) ||
       (currentSlide?.type === "Bible Verse" &&
         selectedVerseIndex < filteredVerses.length - 1);
-    if (!isLive || !autoAdvanceSeconds || countdown.active || !hasDeckNext)
+    if (!isLive || !autoAdvanceSeconds || countdown.active || liveItem?.autoAction?.mode || !hasDeckNext)
       return;
     const id = setInterval(
       () => autoAdvanceRef.current?.(),
@@ -998,7 +1038,33 @@ export default function App() {
     hymnDeckIndex,
     selectedVerseIndex,
     filteredVerses.length,
+    liveItem?.autoAction,
   ]);
+
+  // A slide action belongs to a plan item: one-shot advance or clear after N
+  // seconds on air. The consumed key makes it fire once per item, not every
+  // time the deck steps to another verse or stanza.
+  const actionRef = useRef({});
+  const [consumedAction, setConsumedAction] = useState(null);
+  useEffect(() => {
+    actionRef.current = {
+      next: handleTransportPresentNext,
+      clear: handleToggleClear,
+    };
+  }, [handleTransportPresentNext, handleToggleClear]);
+
+  useEffect(() => {
+    const action = liveItem?.autoAction;
+    if (!isLive || !action || !action.mode || action.mode === "none") return;
+    const key = `${liveItem.id}:${action.mode}:${action.seconds}`;
+    if (consumedAction === key) return;
+    const id = setTimeout(() => {
+      setConsumedAction(key);
+      if (action.mode === "clear") actionRef.current.clear?.();
+      else actionRef.current.next?.();
+    }, Math.max(1, Number(action.seconds) || 10) * 1000);
+    return () => clearTimeout(id);
+  }, [isLive, liveItem?.id, liveItem?.autoAction, consumedAction]);
 
   // ---------------------------------------------------------------------
   // Playlist handlers. These own the service plan itself, as opposed to the
@@ -1235,7 +1301,7 @@ export default function App() {
   };
 
   // Submit handler behind the add-custom-slide modal.
-  const handleAddItem = (e, customData = null) => {
+  const handleAddItem = (e, customData = null, extra = null) => {
     if (e && e.preventDefault) e.preventDefault();
     if (customData) {
       setPlaylist((prev) => [
@@ -1244,6 +1310,7 @@ export default function App() {
           id: `item-${Date.now()}`,
           status: "pending",
           ...customData,
+          ...(extra || {}),
         },
       ]);
       setNewItemTitle("");
@@ -1263,6 +1330,7 @@ export default function App() {
         title: newItemTitle.trim(),
         content: newItemContent.trim(),
         type: newItemType,
+        ...(extra || {}),
         status: "pending",
       },
     ]);
@@ -1606,6 +1674,7 @@ export default function App() {
               handleOpenPlanFromFile={handleOpenPlanFromFile}
               handleLoadRecentPlan={handleLoadRecentPlan}
               handleClearPlan={handleClearPlan}
+              handleSetItemGroup={handleSetItemGroup}
               themeMode={effectiveTheme}
             />
           )}
@@ -1670,6 +1739,8 @@ export default function App() {
               setAutoAdvanceSeconds={setAutoAdvanceSeconds}
               lowerThirdMode={lowerThirdMode}
               setLowerThirdMode={setLowerThirdMode}
+              overlay={overlay}
+              setOverlay={setOverlay}
               isFullscreenActive={isFullscreenActive}
               setFullscreenActive={setFullscreenActive}
             />
@@ -1693,6 +1764,8 @@ export default function App() {
           active: index === hymnDeckIndex,
         }))}
         onJumpHymnSection={jumpToHymnSection}
+        hymnTranspose={hymnTranspose}
+        setHymnTranspose={setHymnTranspose}
         presentNextDisabled={presentNextDisabled}
         presentPrevDisabled={presentPrevDisabled}
         handleTransportPrev={handleTransportPrev}

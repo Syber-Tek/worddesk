@@ -653,12 +653,15 @@ ipcMain.handle('get-login-item', () => {
 // Handler (Promise) so the renderer gets a real window count back for toasts.
 const setPresentationFullscreen = (fullscreen) => {
   const isFull = Boolean(fullscreen);
+  const primaryId = screen.getPrimaryDisplay().id;
   let affected = 0;
-  for (const win of presentationWindows.values()) {
-    if (win && !win.isDestroyed()) {
-      win.setFullScreen(isFull);
-      affected++;
-    }
+  for (const [displayId, win] of presentationWindows) {
+    if (!win || win.isDestroyed()) continue;
+    // The primary-display window is a mirror/preview, never fullscreen: it
+    // would cover the control window the operator is working in.
+    if (Number(displayId) === primaryId) continue;
+    win.setFullScreen(isFull);
+    affected++;
   }
   return { success: true, windows: affected };
 };
@@ -867,18 +870,57 @@ function getAppIcon(themeMode = 'dark') {
   return undefined;
 }
 
+// The primary-display mirror is a window, not a fullscreen output, so its size
+// is remembered between runs. Only width/height: it always opens on the primary
+// display, and a saved position could land off-screen after a monitor change.
+const mirrorStatePath = () => path.join(app.getPath('userData'), 'mirror-window.json');
+const readMirrorSize = () => {
+  try {
+    const saved = JSON.parse(fs.readFileSync(mirrorStatePath(), 'utf-8'));
+    if (saved && Number.isFinite(saved.width) && Number.isFinite(saved.height)) {
+      return { width: Math.max(480, saved.width), height: Math.max(270, saved.height) };
+    }
+  } catch {
+    // No saved size yet.
+  }
+  return { width: 1280, height: 720 };
+};
+const saveMirrorSize = (win) => {
+  try {
+    const { width, height } = win.getContentBounds();
+    fs.writeFileSync(mirrorStatePath(), JSON.stringify({ width, height }), 'utf-8');
+  } catch {
+    // A read-only userData folder only costs the remembered size.
+  }
+};
+
 const createPresentationWindow = (display) => {
   const isPrimary = display.id === screen.getPrimaryDisplay().id;
   const bounds = display.bounds;
   const appIcon = getAppIcon();
+  const mirrorSize = isPrimary ? readMirrorSize() : null;
 
   const win = new BrowserWindow({
-    x: bounds.x,
-    y: bounds.y,
-    width: bounds.width,
-    height: bounds.height,
-    fullscreen: !isPrimary,
-    title: 'WordDesk - Live Projector Output',
+    // The primary display gets a windowed mirror/preview; real projectors get
+    // the whole display in fullscreen.
+    ...(isPrimary
+      ? {
+          useContentSize: true,
+          width: mirrorSize.width,
+          height: mirrorSize.height,
+          minWidth: 480,
+          minHeight: 270,
+        }
+      : {
+          x: bounds.x,
+          y: bounds.y,
+          width: bounds.width,
+          height: bounds.height,
+          fullscreen: true,
+        }),
+    title: isPrimary
+      ? 'WordDesk - Mirror / Preview Output'
+      : 'WordDesk - Live Projector Output',
     icon: appIcon,
     autoHideMenuBar: true,
     backgroundColor: '#000000',
@@ -897,15 +939,22 @@ const createPresentationWindow = (display) => {
   watchForBlankWindows(win, `projector ${display.id}`);
 
   presentationWindows.set(String(display.id), win);
+  win.on('close', () => {
+    if (isPrimary) saveMirrorSize(win);
+  });
   win.on('closed', () => {
     presentationWindows.delete(String(display.id));
   });
 
   // Exactly one projector window is allowed to play video sound, otherwise a
   // two-projector setup plays the same clip twice. The lowest open display id owns
-  // audio, so the sound moves to another window if this one is closed.
+  // audio, so the sound moves to another window if this one is closed. The
+  // primary-display mirror is a preview and never owns audio: it can be opened
+  // before or after a projector, and reassigning audio would need a reload.
   const openIds = Array.from(presentationWindows.keys()).map(Number).sort((a, b) => a - b);
-  const audioOwner = openIds[0] === Number(display.id);
+  const primaryId = screen.getPrimaryDisplay().id;
+  const nonPrimary = openIds.filter((id) => id !== primaryId);
+  const audioOwner = nonPrimary[0] === Number(display.id);
 
   const baseUrl = process.env.ELECTRON_RENDERER_URL || `file://${path.join(__dirname, '../renderer/index.html')}`;
   const presentationUrl = `${baseUrl}?window=presentation&audio=${audioOwner ? 1 : 0}`;

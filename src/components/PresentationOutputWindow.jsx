@@ -3,6 +3,8 @@ import { resolveBackground, resolveVideo } from "./outputBackgrounds";
 import MediaSlide from "./MediaSlide";
 import { getFontScaleMultiplier } from "../lib/fontScale.js";
 import { formatCountdown } from "../lib/countdown.js";
+import { parseChordLine, stripChords, transposeLyrics } from "../lib/chords.js";
+import RichText from "./RichText";
 
 // Which window am I, and am I allowed to make noise? Set by the main process when
 // the window is created: the stage display is always silent, and exactly one
@@ -103,7 +105,7 @@ function AutoAdvanceRing({ seconds, resetKey }) {
 
 // Announcement templates. An announcement has no verse/hymn structure, so it
 // gets its own deliberate layouts instead of the scripture renderer.
-function AnnouncementOutput({ title, content, template, marginClass }) {
+function AnnouncementOutput({ title, content, template, marginClass, overlay }) {
   const templates = {
     speaker: { label: "Guest Speaker" },
     offering: { label: "Offering" },
@@ -116,8 +118,9 @@ function AnnouncementOutput({ title, content, template, marginClass }) {
 
   return (
     <div
-      className={`h-screen w-screen bg-bg text-text-primary flex flex-col justify-center ${marginClass} select-none font-sans overflow-hidden`}
+      className={`wd-slide-in h-screen w-screen bg-bg text-text-primary flex flex-col justify-center ${marginClass} select-none font-sans overflow-hidden`}
     >
+      {overlay}
       <div className="max-w-5xl mx-auto w-full border-l-8 border-accent pl-10">
         <div className="text-accent text-xs font-bold uppercase tracking-[0.3em]">
           {label}
@@ -159,6 +162,55 @@ function AnnouncementOutput({ title, content, template, marginClass }) {
         )}
       </div>
     </div>
+  );
+}
+
+// Lyrics with a chord layer above the words. Each chord is a column over the
+// text that follows it, so the line keeps its shape at any font scale.
+function ChordLines({ lines, className, style }) {
+  return (
+    <div className={className} style={style}>
+      {lines.map((line, index) => {
+        const segments = parseChordLine(line);
+        const hasChords = segments.some((segment) => segment.chord);
+        if (!hasChords) {
+          return (
+            <div key={index} className="whitespace-pre-wrap">
+              {stripChords(line) || "\u00A0"}
+            </div>
+          );
+        }
+        return (
+          <div key={index} className="flex flex-wrap items-end justify-center">
+            {segments.map((segment, i) => (
+              <span key={i} className="inline-flex flex-col items-start">
+                <span
+                  className="font-bold leading-none text-accent"
+                  style={{ fontSize: "0.55em" }}
+                >
+                  {segment.chord || "\u00A0"}
+                </span>
+                <span className="whitespace-pre-wrap">{segment.text}</span>
+              </span>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// Wall clock for the overlay, ticking once a second.
+function OverlayClock() {
+  const [now, setNow] = useState(new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <span className="text-accent font-mono font-bold text-lg px-2 py-1 rounded bg-black/40">
+      {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+    </span>
   );
 }
 
@@ -212,6 +264,42 @@ export default function PresentationOutputWindow() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // Persistent watermark. `fixed` so it sits in the same corner whatever the
+  // slide layout underneath is. Blackout deliberately hides it.
+  const overlayPositionClass =
+    {
+      "top-left": "top-6 left-6",
+      "top-right": "top-6 right-6",
+      "bottom-left": "bottom-6 left-6",
+      "bottom-right": "bottom-6 right-6",
+    }[slideData.overlayPosition] || "top-6 right-6";
+  const overlaySizeClass =
+    { small: "h-10", medium: "h-16", large: "h-24" }[slideData.overlaySize] ||
+    "h-16";
+  const overlayAlign = overlayPositionClass.includes("left")
+    ? "items-start"
+    : "items-end";
+  const overlayNode =
+    slideData.overlayImage || slideData.overlayText || slideData.overlayClock ? (
+      <div
+        className={`pointer-events-none fixed z-50 flex flex-col gap-1 drop-shadow-lg ${overlayAlign} ${overlayPositionClass}`}
+      >
+        {slideData.overlayImage && (
+          <img
+            src={slideData.overlayImage}
+            alt=""
+            className={`object-contain ${overlaySizeClass}`}
+          />
+        )}
+        {slideData.overlayText && (
+          <span className="text-accent font-bold text-lg px-2 py-1 rounded bg-black/40">
+            {slideData.overlayText}
+          </span>
+        )}
+        {slideData.overlayClock && <OverlayClock />}
+      </div>
+    ) : null;
+
   // Explicit Black Screen Override Mode
   if (slideData.isBlack) {
     return (
@@ -235,6 +323,7 @@ export default function PresentationOutputWindow() {
   if (!slideData.isLive) {
     return (
       <div className="h-screen w-screen bg-bg text-text-primary flex flex-col items-center justify-center select-none font-sans p-8 border-4 border-border">
+        {overlayNode}
         <div className="flex flex-col items-center gap-3 opacity-70">
           <h2 className="text-xl font-bold tracking-widest text-text-primary uppercase">
             WordDesk
@@ -281,6 +370,7 @@ export default function PresentationOutputWindow() {
 
     return (
       <div className="h-screen w-screen bg-black relative overflow-hidden select-none">
+        {overlayNode}
         <MediaSlide
           type={isYouTube ? "youtube" : slideData.mediaType || (slideData.type === "Online Image" ? "image" : undefined)}
           url={effectiveMediaUrl || (slideData.youtubeId ? `https://www.youtube.com/watch?v=${slideData.youtubeId}` : "")}
@@ -308,6 +398,13 @@ export default function PresentationOutputWindow() {
     slideData.type !== "Hymn" && slideData.showVerseQuotes !== false;
   const content = slideData.content ?? "";
   const displayContent = showQuotes ? `"${content}"` : content;
+  // The chord layer is transposed here, at render time: stored lyrics keep the
+  // key they were imported in.
+  const chordLines = slideData.chords
+    ? String(slideData.chords)
+        .split("\n")
+        .map((line) => transposeLyrics(line, slideData.hymnTranspose || 0))
+    : null;
 
   // Live output font scale: applies to both scripture verses and hymns!
   const fontMultiplier = getFontScaleMultiplier(
@@ -420,6 +517,14 @@ export default function PresentationOutputWindow() {
       </span>
     ) : null;
 
+  // Fade on content change only. Keyed on the slide, not on every broadcast, so
+  // a playing video is never remounted by a mere theme or fullscreen change.
+  const slideKey = `${slideData.type || ""}|${slideData.title || ""}|${
+    slideData.content || ""
+  }|${slideData.deckPosition || 0}|${slideData.mediaPage || 0}|${
+    slideData.isBlank ? 1 : 0
+  }|${slideData.isBlack ? 1 : 0}`;
+
   // Lower-third output for streaming: the text sits in the bottom quarter so a
   // camera feed or another app can occupy the rest. "chroma" paints the
   // background green for OBS/ATEM keyers; the bar itself stays opaque.
@@ -431,17 +536,19 @@ export default function PresentationOutputWindow() {
     };
     return (
       <div
-        className={`h-screen w-screen relative overflow-hidden select-none font-sans ${
+        key={slideKey}
+        className={`wd-slide-in h-screen w-screen relative overflow-hidden select-none font-sans ${
           chroma ? "bg-[#00B140]" : "bg-black"
         }`}
       >
+        {overlayNode}
         <div className="absolute inset-x-0 bottom-0 p-10">
           <div className="max-w-6xl mx-auto border-l-8 border-accent bg-black/80 px-10 py-6 rounded-r-lg">
             <div className="flex items-start justify-between gap-6">
               <div className="min-w-0">
                 {!slideData.isBlank && (
                   <p className={`text-white ${bodyClasses}`} style={lowerThirdStyle}>
-                    {displayContent}
+                    <RichText text={displayContent} />
                   </p>
                 )}
                 {slideData.secondaryText && (
@@ -478,6 +585,8 @@ export default function PresentationOutputWindow() {
   if (slideData.type === "Announcement") {
     return (
       <AnnouncementOutput
+        key={slideKey}
+        overlay={overlayNode}
         title={slideData.title}
         content={slideData.content}
         template={slideData.announcementTemplate}
@@ -492,6 +601,7 @@ export default function PresentationOutputWindow() {
         className={`h-screen w-screen relative flex flex-col justify-between ${marginClass} select-none overflow-hidden font-sans bg-cover bg-center bg-no-repeat`}
         style={isImage ? { backgroundImage: `url("${bgImg}")` } : {}}
       >
+        {overlayNode}
         {isVideo && (
           <video
             src={bgVideo}
@@ -506,7 +616,7 @@ export default function PresentationOutputWindow() {
         <div className="absolute inset-0 bg-black/60 backdrop-blur-[1px]" />
         {autoAdvanceNode}
 
-        <div className="relative z-10 flex flex-col justify-between h-full">
+        <div key={slideKey} className="wd-slide-in relative z-10 flex flex-col justify-between h-full">
           {/* Top Header Label (title shown here when attribution is 'top') */}
           <div className="flex items-center justify-between gap-4 text-sm font-semibold tracking-widest text-accent uppercase border-b border-white/20 pb-4 drop-shadow">
             <div className="flex-1">{headerLeft}</div>
@@ -527,7 +637,7 @@ export default function PresentationOutputWindow() {
                       className={`${dualBodyClasses} text-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]`}
                       style={dualPrimaryStyle}
                     >
-                      {displayContent}
+                      <RichText text={displayContent} />
                     </p>
                   </div>
 
@@ -543,12 +653,20 @@ export default function PresentationOutputWindow() {
                 </div>
               ) : (
                 <div className="text-center">
-                  <p
-                    className={`${bodyClasses} text-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]`}
-                    style={primaryStyle}
-                  >
-                    {displayContent}
-                  </p>
+                  {isHymn && chordLines ? (
+                    <ChordLines
+                      lines={chordLines}
+                      className={`${bodyClasses} text-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]`}
+                      style={primaryStyle}
+                    />
+                  ) : (
+                    <p
+                      className={`${bodyClasses} text-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]`}
+                      style={primaryStyle}
+                    >
+                      <RichText text={displayContent} />
+                    </p>
+                  )}
                 </div>
               )}
             </div>
@@ -578,8 +696,10 @@ export default function PresentationOutputWindow() {
   if (isLight) {
     return (
       <div
-        className={`h-screen w-screen bg-[#FFFFFF] text-[#111827] flex flex-col justify-between ${marginClass} select-none overflow-hidden font-sans`}
+        key={slideKey}
+        className={`wd-slide-in h-screen w-screen bg-[#FFFFFF] text-[#111827] flex flex-col justify-between ${marginClass} select-none overflow-hidden font-sans`}
       >
+        {overlayNode}
         {autoAdvanceNode}
         {/* Top Header Label */}
         <div className="flex items-center justify-between gap-4 text-sm font-semibold tracking-widest text-[#B4821E] uppercase border-b border-[#E5E7EB] pb-4">
@@ -598,7 +718,7 @@ export default function PresentationOutputWindow() {
                 {/* Primary Translation */}
                 <div className="flex flex-col justify-center text-center space-y-3 pr-8 md:pr-12">
                   <p className={`${dualBodyClasses} text-[#111827]`} style={dualPrimaryStyle}>
-                    {displayContent}
+                    <RichText text={displayContent} />
                   </p>
                 </div>
 
@@ -614,9 +734,17 @@ export default function PresentationOutputWindow() {
               </div>
             ) : (
               <div className="text-center">
-                <p className={`${bodyClasses} text-[#111827]`} style={primaryStyle}>
-                  {displayContent}
-                </p>
+                {isHymn && chordLines ? (
+                  <ChordLines
+                    lines={chordLines}
+                    className={`${bodyClasses} text-[#111827]`}
+                    style={primaryStyle}
+                  />
+                ) : (
+                  <p className={`${bodyClasses} text-[#111827]`} style={primaryStyle}>
+                    <RichText text={displayContent} />
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -645,8 +773,10 @@ export default function PresentationOutputWindow() {
   // Dark Theme (Default)
   return (
     <div
-      className={`h-screen w-screen bg-bg text-text-primary flex flex-col justify-between ${marginClass} select-none overflow-hidden font-sans`}
+      key={slideKey}
+      className={`wd-slide-in h-screen w-screen bg-bg text-text-primary flex flex-col justify-between ${marginClass} select-none overflow-hidden font-sans`}
     >
+      {overlayNode}
       {autoAdvanceNode}
       {/* Top Header Label */}
       <div className="flex items-center justify-between gap-4 text-sm font-semibold tracking-widest text-accent uppercase border-b border-[#2A2C31]/40 pb-4">
@@ -665,7 +795,7 @@ export default function PresentationOutputWindow() {
               {/* Primary Translation */}
               <div className="flex flex-col justify-center text-center space-y-3 pr-8 md:pr-12">
                 <p className={`${dualBodyClasses} text-text-primary`} style={dualPrimaryStyle}>
-                  {displayContent}
+                  <RichText text={displayContent} />
                 </p>
               </div>
 
@@ -681,9 +811,17 @@ export default function PresentationOutputWindow() {
             </div>
           ) : (
             <div className="text-center">
-              <p className={`${bodyClasses} text-text-primary`} style={primaryStyle}>
-                {displayContent}
-              </p>
+              {isHymn && chordLines ? (
+                <ChordLines
+                  lines={chordLines}
+                  className={`${bodyClasses} text-text-primary`}
+                  style={primaryStyle}
+                />
+              ) : (
+                <p className={`${bodyClasses} text-text-primary`} style={primaryStyle}>
+                  <RichText text={displayContent} />
+                </p>
+              )}
             </div>
           )}
         </div>

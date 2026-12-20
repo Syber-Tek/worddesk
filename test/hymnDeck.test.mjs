@@ -38,12 +38,13 @@ assert.ok(deck.every((slide) => slide.type === 'Hymn' && slide.hymnLabel === 'MH
 
 // Section tags name the slides, are stripped from the text, and lines-per-slide
 // applies inside a section rather than across its boundary.
+const plain = (slides) => slides.map(({ label, text }) => ({ label, text }));
 const tagged = '[Verse 1]\nAmazing grace\nhow sweet\n\n[Chorus]\nPraise him';
-assert.deepEqual(splitHymnSlides(tagged), [
+assert.deepEqual(plain(splitHymnSlides(tagged)), [
   { label: 'Verse 1', text: 'Amazing grace\nhow sweet' },
   { label: 'Chorus', text: 'Praise him' },
 ]);
-assert.deepEqual(splitHymnSlides(tagged, '1'), [
+assert.deepEqual(plain(splitHymnSlides(tagged, '1')), [
   { label: 'Verse 1', text: 'Amazing grace' },
   { label: 'Verse 1', text: 'how sweet' },
   { label: 'Chorus', text: 'Praise him' },
@@ -53,6 +54,12 @@ assert.deepEqual(
   ['Verse 1', 'Chorus'],
 );
 // Curly-brace tags work too (ChordPro-style comments).
-assert.deepEqual(splitHymnSlides('{Bridge}\nline'), [{ label: 'Bridge', text: 'line' }]);
+assert.deepEqual(plain(splitHymnSlides('{Bridge}\nline')), [{ label: 'Bridge', text: 'line' }]);
+
+// Inline chords go to a parallel field and never leak into the displayed text.
+assert.deepEqual(splitHymnSlides('[C]Amazing [G]grace'), [
+  { label: '', text: 'Amazing grace', chords: '[C]Amazing [G]grace' },
+]);
+assert.equal(splitHymnSlides('no chords')[0].chords, null);
 
 console.log('hymnDeck: all assertions passed');

@@ -143,8 +143,9 @@ export default function DisplaySettings({
           </div>
 
           <p className={`text-[11px] ${textSub}`}>
-            Tick any display (other than the primary control monitor) to project
-            live output to it. You can select multiple displays at once.
+            Tick any display to project live output to it. You can select
+            multiple displays at once; the primary display opens a windowed
+            mirror/preview instead of fullscreen.
           </p>
 
           <div className="space-y-2">
@@ -165,9 +166,8 @@ export default function DisplaySettings({
                 <button
                   key={d.id || i}
                   type="button"
-                  disabled={isPrimary}
                   onClick={() => {
-                    if (!setProjectionDisplays || isPrimary) return;
+                    if (!setProjectionDisplays) return;
                     const numericId = Number(d.id);
                     const nextSelected = !isSelected;
                     setProjectionDisplays((prev) =>
@@ -185,13 +185,7 @@ export default function DisplaySettings({
                     isLight
                       ? "bg-[#FFFFFF] border-[#E5E7EB]"
                       : "bg-[#151619] border-[#2A2C31]"
-                  } ${
-                    isSelected
-                      ? isLight
-                        ? "ring-2 ring-accent border-accent"
-                        : "ring-2 ring-accent border-accent"
-                      : ""
-                  } ${isPrimary ? "opacity-70 cursor-not-allowed" : "cursor-pointer"}`}
+                  } ${isSelected ? "ring-2 ring-accent border-accent" : ""} cursor-pointer`}
                 >
                   <div className="flex items-center gap-3">
                     <div
@@ -224,7 +218,7 @@ export default function DisplaySettings({
                     }`}
                   >
                     {isPrimary
-                      ? "Control Display (Permanent)"
+                      ? "Primary Display (Mirror / Preview)"
                       : isSelected
                         ? "Projecting Here"
                         : "Tap to Project"}
