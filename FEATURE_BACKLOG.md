@@ -108,6 +108,28 @@ Not scheduled. Listed so the options are known, not so they get built.
 | Plan history in SQLite | Currently 10 recent plans in `localStorage` (src/App.jsx:380). |
 | Slide / graphics editor | The biggest gap versus commercial software, and honestly a second application. Its own project. |
 
+## Competitor watch: FreeShow
+
+[ChurchApps/FreeShow](https://github.com/ChurchApps/FreeShow) (GPL-3.0,
+[freeshow.app](https://freeshow.app)) is the closest open-source peer. It is a
+general presenter for churches and events; WordDesk is narrower and
+offline-first.
+
+> FreeShow is GPL-3.0 and WordDesk is now GPL-3.0 too, so code reuse is
+> license-compatible - but still reimplement features independently from its
+> behaviour and public docs, and credit anything borrowed.
+
+| Area | FreeShow | WordDesk today | Verdict |
+| --- | --- | --- | --- |
+| Song import (ProPresenter, OpenLP, ChordPro, EasyWorship, OpenSong) | Yes | `.sng` / `.txt` / `.json` + folder scan | **Worth adding**: ChordPro and OpenLP `.osz` are cheap, common formats |
+| PowerPoint import | Yes | Not parsed (PDF is supported) | Keep the existing stance: export to PDF |
+| Remote control (phone / tablet) | Yes | Not built | Already in the *Later* table above |
+| NDI output | Yes | Planned (see `NDI_PLAN.md`) | Later, as already decided |
+| Timed / automated playback | Yes | Manual only | Same as backlog item 3 (auto-advance) |
+| Templates, animations, slide editor | Yes | Basic themes only | Out of scope: that is a second application |
+| VDO.Ninja, chat/API, multi-channel routing, HID/MIDI triggers | Yes | Not built | OBS/vMix cover these; do not chase them |
+| Stage display, multi-window output, offline scripture + lyrics | Yes | Already shipped | Keep parity here |
+
 ## Deliberately not doing
 
 | Idea | Why not |

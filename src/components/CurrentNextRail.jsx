@@ -22,6 +22,8 @@ export default function CurrentNextRail({
   selectedVerseIndex,
   filteredVersesLength,
   hymnDeckActive = false,
+  hymnSections = [],
+  onJumpHymnSection,
   presentNextDisabled,
   presentPrevDisabled,
   handleTransportPrev,
@@ -197,6 +199,35 @@ export default function CurrentNextRail({
             )}
           </div>
         </div>
+        {/* Quick jump through a song's tagged sections (Verse 1, Chorus, ...) */}
+        {hymnDeckActive && hymnSections.length > 1 && (
+          <div className="space-y-1">
+            <div
+              className={`text-[10px] uppercase font-bold tracking-wider ${
+                isLight ? 'text-[#6B7280]' : 'text-[#9B9CA3]'
+              }`}
+            >
+              Quick Jump
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {hymnSections.map((section) => (
+                <button
+                  key={section.index}
+                  onClick={() => onJumpHymnSection?.(section.index)}
+                  className={`px-2 py-1 rounded text-[10px] font-semibold border transition cursor-pointer ${
+                    section.active
+                      ? 'bg-accent text-bg border-accent'
+                      : isLight
+                        ? 'bg-[#E5E7EB] text-[#374151] border-[#D1D5DB] hover:bg-[#D1D5DB]'
+                        : 'bg-[#24262B] text-[#9B9CA3] border-[#2A2C31] hover:text-text-primary'
+                  }`}
+                >
+                  {section.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* TRANSPORT & OVERLAY CONTROL BAR */}

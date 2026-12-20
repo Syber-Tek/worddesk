@@ -1,185 +1,187 @@
-# WorshipDesk (Church Presenter)
+<div align="center">
 
-An offline-first, high-performance desktop presentation application built for churches in Ghana and worldwide to deliver seamless scripture projections, hymns display, bilingual scripture dual-views, and multi-monitor OBS/vMix live streaming workflows without requiring an active internet connection.
+<img src="src/assets/app-icon-dark.png" width="96" alt="WordDesk icon" />
 
-📖 **[Operator & Admin Manual](docs/README.md)** — setup, running a service, imports, backups and troubleshooting, with screenshots.
+# WordDesk
 
----
+**Fast, offline-first church presentation software for Windows, macOS and Linux.**
 
-## 📥 Direct Downloads & Executables
+Bilingual scripture · Hymnals · Media slides · Multi-screen projection
 
-Downloads are published to the **public** [`worshipdesk-releases`](https://github.com/Syber-Tek/worshipdesk-releases) repository, so no GitHub account is needed to grab a build. The source repository is public too, so issues and pull requests are welcome.
+[![Release](https://img.shields.io/github/v/release/Syber-Tek/worddesk?label=release&color=D4A94A)](https://github.com/Syber-Tek/worddesk/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Syber-Tek/worddesk/total?color=D4A94A)](https://github.com/Syber-Tek/worddesk/releases)
+[![CI](https://github.com/Syber-Tek/worddesk/actions/workflows/ci.yml/badge.svg)](https://github.com/Syber-Tek/worddesk/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-555)](#download)
 
-- **Latest release page (recommended):** [Download WorshipDesk](https://github.com/Syber-Tek/worshipdesk-releases/releases/latest)
+[Website](https://worddesk.org) · [Download](https://github.com/Syber-Tek/worddesk/releases/latest) · [Manual](docs/README.md) · [Report a bug](https://github.com/Syber-Tek/worddesk/issues)
 
-Point a website **Download** button at that page. Direct `/releases/latest/download/<filename>` links are deliberately not hardcoded here, because every asset name carries the version and would break on the next release. If you need direct asset links, build them from these patterns:
-
-| Platform | Asset name pattern | Example (v1.1.0) |
-| --- | --- | --- |
-| Windows installer | `WorshipDesk-Setup-<version>.exe` | `WorshipDesk-Setup-1.1.0.exe` |
-| macOS (Apple Silicon) | `WorshipDesk-<version>-arm64.dmg` | `WorshipDesk-1.1.0-arm64.dmg` |
-| macOS (Intel) | `WorshipDesk-<version>-x64.dmg` | `WorshipDesk-1.1.0-x64.dmg` |
-| Linux | `WorshipDesk-<version>-x86_64.AppImage` / `.deb` / `.rpm` | `WorshipDesk-1.1.0-x86_64.AppImage` |
-
-### In-App Updates
-
-WorshipDesk updates itself from **Settings → About & Updates**.
-
-- **Checks are opt-in.** The app contacts nothing on its own — press **Check for updates**, or turn on the **Automatic update checks** toggle on the same page to check 45 seconds after launch and every 6 hours. The choice is remembered between restarts.
-- **Downloads and installs stay manual.** Nothing is fetched or applied without you asking, and a downloaded update is applied the next time you quit normally, so an update can never interrupt a service in progress.
-- Automatic checks are skipped in development (`npm start`); only installed builds phone home.
-- Updates come from the public [`worshipdesk-releases`](https://github.com/Syber-Tek/worshipdesk-releases) repository, so the app is fully functional offline once installed.
-- **Windows** installs and applies updates in place.
-- **macOS** builds are not code-signed, so macOS will not let the app replace itself. On macOS the button opens the releases page instead — download the `.dmg` for your Mac (Apple Silicon = `-arm64`, Intel = `-x64`) and drag it over the old copy.
+</div>
 
 ---
 
-## 🌟 Comprehensive Feature Set
+WordDesk is a desktop presentation system built for the room a church service
+happens in, not a boardroom. It was made for churches in Ghana and worldwide:
+scripture in multiple translations, local-language hymns, bilingual services,
+and multi-monitor / OBS / vMix output - all working with **no internet
+connection**.
 
-### 📖 1. Multi-Translation & Dual-Scripture Display (Bilingual Services)
-- **Dual-Translation Parallel Mode:** Select a **Primary** translation (e.g. English NIV) and a **Parallel** translation (e.g. Twi Asante / Ewe) to divide presentation screens into 2 distinct side-by-side bordered panels for bilingual services.
-- **Book-Locked Pairing:** The parallel pane always stays on the *same* book as the primary, in either direction — English `John` pairs with Twi `Yohane`, Twi `Nnwom` pairs with English `Psalms`. Books are matched by canonical position rather than by name, so localized names cannot drift apart.
-- **Dual Attribution Line:** The projector prints a formatted reference with a configurable position (top, bottom, or bottom-right).
-- **Offline Bible Library:** Pre-seeded offline SQLite database with **NIV**, **NKJV**, **KJV**, **GNT**, **Ewe**, and **5 Twi Translations** (Asante, Akuapem, DC, Kronkron, Revised).
-- **Fast Verse Search:** Instant keyword and scripture reference search (e.g., `John 3:16`, `Nyankopɔn`, `light`, `shepherd`).
+## Screenshots
 
-### 🎵 2. Presbyterian & Methodist Hymnal Library
-- **Subfolder-Based Category Engine:** Categories automatically load directly from your `hymns/` directory subfolders (e.g., `Presby Hymns -Eng`, `Presby Hymns -Twi`, `Methodist Hymns -Eng`, `Methodist Hymns -Twi`, `Presby Liturgy`, `Methodist Liturgy`).
-- **Hymn Stanza Deck Engine:** Hymns automatically divide into stanza slides with live stanza position chips (`1 / 5`).
-- **Fast Excerpt Search:** Search 855+ hymns by number (e.g., `120`), title, or lyric keywords.
+| Operator console | Bilingual scripture |
+| --- | --- |
+| <img src="docs/assets/raw/02-dashboard.png" width="420" alt="WordDesk dashboard" /> | <img src="docs/assets/raw/10-bible-bilingual.png" width="420" alt="Bilingual scripture view" /> |
+| **Live & next output** | **Stage display** |
+| <img src="docs/assets/raw/14-live-and-next.png" width="420" alt="Live and next output" /> | <img src="docs/assets/raw/28-stage-display.png" width="420" alt="Stage confidence monitor" /> |
 
-### 🖥️ 3. Multi-Display & Stage Confidence Monitor
-- **Multi-Monitor Projection:** Independent presentation output window routed to secondary church projectors, TVs, or OBS/vMix capture windows.
-- **Parallel Present Navigation:** Present Next/Prev keeps the parallel (secondary) translation attached, so bilingual dual-view slides stream verse-by-verse seamlessly.
-- **Clear Output:** The **Clear** control empties the live projected slide and the staged next slide at once, ready to present a fresh item.
-- **Stage Display / Confidence Monitor:** Dedicated 3rd screen view (`Stage Display`) for singers, choir, and pastors featuring:
-  - Large projected slide text.
-  - Live Digital Clock (`HH:MM:SS AM/PM`).
-  - Upcoming **Next Slide Preview** container.
-  - Live status indicator badges (`LIVE ON-AIR` / `STANDBY`).
-- **Header & Settings ON/OFF Toggle:** Enable or disable stage output on demand with live state synchronization across windows.
-- **Theme-Aware Output:** The projector STANDBY screen and scrollbars follow the app theme in both light and dark mode. The Stage Display stays dark by design, since it is read from a distance on stage.
+## Features
 
-### 🎥 4. Dynamic Motion Video & Backgrounds
-- **Bundled Motion Loops:** Four pre-loaded, low-bitrate motion video backgrounds that ship inside the app (`Aurora Lights`, `Galaxy Stars`, `Cinematic Clouds`, `Earth Night`) — no download, no internet needed.
-- **Custom Video & Image File Picker:** Select your own local `.mp4`, `.webm`, `.jpg`, `.png` file for live presentation backgrounds.
-- **Adaptive Theme Engine:** Switch the projector between Obsidian Dark, Daylight Light, Custom Image, and Motion Video themes.
+### Scripture
 
-### 🖼️ 5. Full-Screen Media Slides (Image, Video & PDF)
-Media are first-class playlist items — not a separate mode. Add them to a service plan exactly like scripture and hymns, and they get the same `live` / `next` / `pending` status and one-click staging.
+- **Dual-translation view** - show two Bibles side by side (e.g. English + Twi
+  Asante or Ewe) with book-locked pairing, so the parallel pane always stays on
+  the same book, and an adjustable reference line.
+- **10 offline translations built in** - NIV, NKJV, KJV, GNT, Ewe and five Twi
+  translations, with instant search by reference, keyword or language.
+- **Bring your own Bibles** - drop SQL dumps, XML (Zefania, OSIS, USFX) or
+  plain-text books into the app data folder and rescan.
 
-- **Full-Bleed Playback:** Images, video, and PDF pages fill the projector screen edge to edge, with a per-slide fit control: **Show whole** (letterboxed, nothing cropped) or **Fill screen** (fills the display, may crop the edges).
-- **Live & Next Thumbnails:** The right rail previews the *actual* media for both **Live Output** and **Next Staged**, so the operator can confirm what is on screen and what is coming before advancing.
-- **WYSIWYG Fit Preview:** The media picker renders a live preview of the chosen file at the selected fit, so framing is decided while picking rather than during a service.
-- **PDF Page Navigation:** A PDF can be projected and stepped through page by page using the same Next/Prev transport controls as everything else. PDFs are rendered in place — never rasterized, split, or re-saved.
-- **Video Replay:** A single Replay control re-triggers the current video from the beginning without re-staging it.
-- **Per-Slide Sound Control:** Mute or unmute video independently of the other slides in the plan.
-- **Edit Any Playlist Item:** Open any row and change it in place. For media this means **replace the file**, change fit, or toggle sound; for text, verses, and hymns it means the content and type. One form serves both, so there is no second editing path to learn.
-- **Missing File Detection & Relink:** If a media file has been moved, renamed, or its drive is not connected, that row is flagged **Missing** in the plan and can be pointed at its new location in one click — the rest of the service plan is untouched.
+### Hymns and songs
 
+- Presbyterian and Methodist hymnals, English and Twi, loaded from category
+  subfolders.
+- Every hymn becomes a stanza deck with a `1 / 5` position indicator.
+- Search **855+ hymns** by number, title or lyric.
 
-### 📋 6. Sunday Service Planner & File Management
-- **Order of Service Playlist:** Drag, move up/down, and edit playlist items with status indicators (`live`, `next`, `pending`).
-- **Edit in Place:** Every item — scripture, hymn stanza, custom slide, announcement, image, video, or PDF — is editable from the plan itself.
-- **Service Plan Files (`.worship` / `.json`):** Save and open complete service plans directly to disk.
-- **Recent Plans History:** Instant access to 10 recently opened service plans from the sidebar.
-- **Responsive Throughout:** The Dashboard, Service Planner, and Settings all lay themselves out against the space actually available (measured with container queries, since the icon and live rails already take ~320px), rather than against the raw window width. The Dashboard's four metric cards hold a 2x2 grid and only collapse to a single column when the window is genuinely too small.
-- **Consolidated Settings:** Ten tabs cover every setting. Backup & Export lives inside **Content & Backup** rather than taking a tab of its own.
+### Media and planning
 
-### 📁 7. Automated Offline Data Importers
-- **Song Importer (.sng / .txt / .json):** Auto-scans the bundled `hymns/` library on startup and maps subfolders directly to categories.
-- **Bible Data Importers:** Drop `.sql` dumps, `.xml` files (Zefania, OSIS, USFX, Generic XML), or `Twi` book `.txt` files for automatic offline seeding.
+- **Media slides as first-class items** - image, video and PDF in the service
+  order, with *show whole* / *fill screen* framing, live and next thumbnails,
+  PDF page stepping, one-click video replay and per-slide mute. YouTube links
+  are supported too.
+- **Service planner** - drag to reorder, edit any item in place, `live` / `next`
+  / `pending` status, plans saved as files, recent plans one click away.
+- **Missing-file detection** - a moved file is flagged and can be relinked
+  without touching the rest of the plan.
 
-> **Where do I put my own Bible / song files?**
-> The bundled `bibles/` and `hymns/` folders ship *inside* the app and are read-only,
-> so your own files go in the app data folder instead:
-> - **Windows:** `%APPDATA%\WorshipDesk\` (`C:\Users\<you>\AppData\Roaming\WorshipDesk\`)
-> - **macOS:** `~/Library/Application Support/WorshipDesk/`
-> - **Linux:** `~/.config/WorshipDesk/`
->
-> Drop songs into `hymns/<Category>/` and Bibles into `bibles/` (XML files go in
-> `bibles/xml/`). Both the bundled library and your folder are scanned on every
-> start, so a "Rescan" picks up anything you added.
+### Output and control
 
----
+- **Multi-display projection** - independent output window for projectors, TVs
+  or capture software.
+- **Stage display / confidence monitor** - large current slide, live clock,
+  up-next preview and an on-air / standby indicator.
+- **OBS / vMix ready** - clean capture-window output.
+- **Four projector themes** - dark, light, custom image or motion video, with
+  four motion backgrounds bundled in, plus a light/dark operator UI.
 
-## 🚀 Development & Packaging
+### Trust
 
-### Prerequisites
-- Node.js (v18+)
-- npm
+- **100% offline** - content and plans live on your computer. No account, no
+  cloud, no telemetry.
+- **Updates are opt-in** - checks are off until you turn them on, and an update
+  can never interrupt a service in progress.
 
-### Installation & Local Run
+## Download
+
+Get the latest installers from the
+[**Releases page**](https://github.com/Syber-Tek/worddesk/releases/latest).
+
+| Platform | Installer |
+| --- | --- |
+| Windows 10/11 (64-bit) | `WordDesk-Setup-<version>.exe` |
+| macOS - Apple Silicon (M-series) | `WordDesk-<version>-arm64.dmg` |
+| macOS - Intel | `WordDesk-<version>-x64.dmg` |
+| Linux | `WordDesk-<version>-x86_64.AppImage`, `.deb` or `.rpm` |
+
+Requirements: 64-bit OS, 8 GB RAM minimum (16 GB recommended), ~700 MB disk
+for the app and built-in content.
+
+> **macOS first launch:** the builds are not code-signed or notarised, so
+> Gatekeeper blocks them. Right-click (or Control-click) **WordDesk.app** →
+> **Open** → **Open** once; it opens normally afterwards.
+
+### In-app updates
+
+Updates are managed from **Settings → About & Updates**. Automatic checks are
+opt-in (45 seconds after launch, then every 6 hours), downloads and installs
+are manual, and a downloaded update is applied the next time you quit normally.
+On macOS the update button opens the Releases page instead, because unsigned
+apps cannot replace themselves.
+
+## Tech stack
+
+- **Electron 44** + **electron-vite 5** + **Vite 5**
+- **React 19** + **Tailwind CSS v4**
+- **better-sqlite3** (SQLite, WAL mode) for the offline Bible and hymn library
+- **pdfjs-dist** for in-place PDF page rendering
+- **electron-updater** for opt-in, GitHub-hosted updates
+- **Sonner** toasts, React Icons / Iconly
+
+## Development
+
+Requirements: **Node.js 22** (LTS) and npm.
+
 ```bash
-# Clone repository
-git clone https://github.com/Syber-Tek/worshipdesk.git
-cd worshipdesk
-
-# Install dependencies
+git clone https://github.com/Syber-Tek/worddesk.git
+cd worddesk
 npm install
 
-# Start local desktop app
-npm start
+npm run dev      # run the app with hot reload
+npm test         # test suite
+npm run build    # production bundles
+npm start        # preview the production build
+npm run package  # unpacked app in out/ + release/
+npm run make     # installers in release/
 ```
 
-### Packaging Windows Executable (.exe)
-```bash
-# Generate standalone packaged desktop application inside out/
-npm run package
-```
+`npm run make` builds the platform installers locally with electron-builder.
+The native `better-sqlite3` module ships N-API prebuilds, so no Visual Studio
+toolchain is needed.
 
-> If local packaging fails with `Could not find any Visual Studio installation to use`,
-> that is a native rebuild of `better-sqlite3` failing, not a config error. Build with
-> `npm run package -- --config.npmRebuild=false` to skip the rebuild, and do not commit
-> `npmRebuild: false` to `electron-builder.yml` — CI builds the native module properly.
+## Releasing
 
-### GitHub Actions Automated Release (.exe, .dmg, .deb, .rpm, .AppImage)
-Every time a release tag (e.g. `v1.1.0`) is pushed, the `.github/workflows/build-release.yml` pipeline builds the artifacts and publishes them to the **public** `worshipdesk-releases` repo, which is also the auto-update feed. Windows publishes the NSIS installer; macOS publishes separate `-arm64` and `-x64` DMGs so both architectures can coexist, plus a zip per architecture because the macOS updater can only install from a zip.
+Releases are built by GitHub Actions and published to this repository:
 
-### AI Agent Tooling (`opencode.json`)
-This repo ships an [opencode](https://opencode.ai) config with three dev tools:
+1. **Actions → Release → Run workflow** and pick `patch`, `minor` or `major`.
+2. The workflow runs the tests, bumps `package.json`, commits, tags `v<version>`
+   and starts **Build and Release WordDesk Cross-Platform Executables**.
+3. That workflow builds every platform, publishes the installers plus the
+   `latest*.yml` update manifests, and pings the website to revalidate.
 
-| Tool | Kind | Purpose |
-| --- | --- | --- |
-| **reponova** | MCP server | Knowledge graph of this codebase (11 graph tools: search, impact, path, outline). Config in `reponova.yml`. |
-| **shadcn** | MCP server | Browse/search the shadcn/ui component registry. |
-| **ponytail** | opencode plugin | "Lazy senior dev" ruleset — minimal, non-over-engineered changes. |
+A pushed `v*` tag does the same thing directly. The local fallback is
+`npm run release` (patch), `release:minor` or `release:major`.
 
-The MCP servers are installed once outside the repo (so they never leak into the packaged app):
+## Contributing
 
-```bash
-npm install reponova --prefix "$USERPROFILE/.config/opencode/mcp/reponova" --omit=optional
-npm install shadcn   --prefix "$USERPROFILE/.config/opencode/mcp/shadcn"   --omit=optional
-npm install @reponova/lang-javascript \
-  --prefix "$USERPROFILE/.config/opencode/mcp/reponova" --omit=optional --legacy-peer-deps
-```
+Issues and pull requests are welcome - open an
+[issue](https://github.com/Syber-Tek/worddesk/issues) or send a PR.
 
-Then rebuild the knowledge graph after code changes:
+- Keep changes scoped and testable; `npm test` must pass.
+- Never commit secrets, Bible/song content you do not have rights to, or build
+  output (`out/`, `release/`, `dist/`).
 
-```bash
-node "$USERPROFILE/.config/opencode/mcp/reponova/node_modules/reponova/dist/cli/index.js" build
-```
+## Roadmap
 
-> `opencode.json` references these installs by absolute path, so teammates must
-> adjust the two `command` paths to match their own home directory. Graph output
-> lands in `reponova-out/` (git-ignored).
+See [ROADMAP.md](ROADMAP.md) for delivery status and
+[FEATURE_BACKLOG.md](FEATURE_BACKLOG.md) for what is next.
+
+## License
+
+WordDesk is free software under the
+[GNU General Public License v3.0](LICENSE).
+
+You may run, study, share and modify it, and distribute modified versions, as
+long as derivative works stay under the GPL and their source stays available.
+There is no warranty.
+
+Copyright © 2026 Syber-Tek.
 
 ---
 
-## 🛠️ Built With
+<div align="center">
 
-- **Electron 34** + **Vite 5** + **React 19**
-- **Tailwind CSS v4** + **React Icons** + **React Iconly**
-- **better-sqlite3** (SQLite WAL Mode)
-- **pdfjs-dist** (in-place PDF page rendering)
-- **Sonner** Toast Notification System
+Built with care by **Syber-Tek** for churches everywhere.
 
----
+**[worddesk.org](https://worddesk.org)**
 
-## 📄 License
-
-Licensed under the **PolyForm Noncommercial License 1.0.0** (`PolyForm-Noncommercial-1.0.0`). Full text in [`LICENSE`](LICENSE).
-
-You may use, copy, modify and redistribute WorshipDesk for any **non-commercial** purpose — personal projects, churches, and other charitable, educational or government organisations included, regardless of how they are funded. **Commercial use is not permitted**, so nobody may sell a modified version of WorshipDesk.
-
-This is a source-available licence, not an OSI-approved open-source licence. Contributions are very welcome — open a pull request and it will be reviewed.
+</div>

@@ -1,4 +1,4 @@
-name: Build and Release WorshipDesk Cross-Platform Executables
+name: Build and Release WordDesk Cross-Platform Executables
 
 on:
   push:
@@ -21,8 +21,30 @@ permissions:
   contents: write
 
 jobs:
+  # A release must never publish a build the test suite rejects. Runs once,
+  # not per platform.
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js Environment
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run Tests
+        run: npm test
+
   build:
     name: Build ${{ matrix.name }}
+    needs: test
     strategy:
       fail-fast: false
       matrix:
@@ -74,6 +96,13 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
+      # npm ci installs only the runner's architecture. The Intel mac job runs on
+      # an arm64 runner but packages --mac --x64, so without this the app would
+      # ship with no NDI addon for Intel Macs.
+      - name: Install Intel NDI prebuild
+        if: matrix.os == 'macos-latest' && contains(matrix.builder_args, '--x64')
+        run: npm i --no-save @grandi/darwin-x64@2.0.2
+
       # Build and package are separate so the architecture flags reach
       # electron-builder rather than being appended to electron-vite build.
       - name: Build Sources
@@ -90,7 +119,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: worshipdesk-${{ matrix.name }}
+          name: worddesk-${{ matrix.name }}
           path: |
             release/*.exe
             release/*.dmg
@@ -128,11 +157,9 @@ jobs:
         with:
           path: artifacts
 
-      - name: Create or Update GitHub Release in Public Repo
+      - name: Create or Update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          repository: Syber-Tek/worshipdesk-releases
-          token: ${{ secrets.PUBLIC_RELEASE_TOKEN }}
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}
           files: |
             artifacts/**/*.exe
@@ -148,9 +175,9 @@ jobs:
             artifacts/**/latest.yml
             artifacts/**/latest-mac.yml
             artifacts/**/latest-linux.yml
-          name: WorshipDesk Release ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}
+          name: WordDesk Release ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}
           body: |
-            ## 🚀 WorshipDesk Official Release
+            ## 🚀 WordDesk Official Release
 
             Download standalone offline setup installers:
             - 🪟 **Windows**: `.exe` Installer
@@ -158,17 +185,19 @@ jobs:
             - 🍎 **macOS Intel** (older Macs): `.dmg` ending in `-x64.dmg`
             - 🐧 **Linux**: `.AppImage` Universal Package (Supports all Linux distros)
 
+            Website: https://worddesk.org
+
             > **Not sure which macOS build to download?**
             > Click the  (Apple menu) → **About This Mac**.
             > "Apple M1/M2/M3/M4" means Apple Silicon (`-arm64.dmg`);
             > "Intel" means an older Mac (`-x64.dmg`).
             > Downloading the wrong one shows the warning
-            > "WorshipDesk is not supported on this Mac".
+            > "WordDesk is not supported on this Mac".
 
             > **macOS: "app is damaged" or "cannot be opened"?**
             > These builds are not code-signed or notarised, so Gatekeeper blocks
             > them on first open. Open the folder containing the app, right-click
-            > (or Control-click) **WorshipDesk.app** → **Open** → **Open** in the
+            > (or Control-click) **WordDesk.app** → **Open** → **Open** in the
             > dialog. It will then open normally every time.
           draft: false
           prerelease: false
@@ -176,6 +205,8 @@ jobs:
 
       - name: Trigger Website Live Revalidation
         continue-on-error: true
+        env:
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
         run: |
-          curl -s -X POST "https://worddesk.vercel.app/api/revalidate?secret=${{ secrets.REVALIDATE_SECRET }}" || true
-          curl -s -X POST "https://worddesk.org/api/revalidate?secret=${{ secrets.REVALIDATE_SECRET }}" || true
+          curl -fsS -X POST "https://worddesk.org/api/revalidate?secret=$REVALIDATE_SECRET" || true
+          curl -fsS -X POST "https://worddesk.vercel.app/api/revalidate?secret=$REVALIDATE_SECRET" || true

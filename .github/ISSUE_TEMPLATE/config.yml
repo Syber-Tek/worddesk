@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation & operator manual
+    url: https://worddesk.org/docs
+    about: Setup, running a service, imports, backups and troubleshooting
+  - name: Website
+    url: https://worddesk.org
+    about: Downloads, features and system requirements

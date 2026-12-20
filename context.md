@@ -1,4 +1,4 @@
-# WorshipDesk Development Guidelines & Operating Rules
+# WordDesk Development Guidelines & Operating Rules
 
 ## MANDATORY AGENT OPERATING RULES
 

@@ -13,6 +13,7 @@ import {
   loadHymnCategories,
   resolveHymnCategory,
 } from "../../lib/hymnCategories";
+import SongEditorModal from "../modals/SongEditorModal";
 export default function SongsView({
   handleStageNext,
   handlePresentNow,
@@ -43,6 +44,7 @@ export default function SongsView({
   // and takes the whole page down.
   const [categories, setCategories] = useState(["All"]);
   const [selectedHymn, setSelectedHymn] = useState(null);
+  const [showSongEditor, setShowSongEditor] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [lyricsCache, setLyricsCache] = useState({});
 
@@ -158,6 +160,24 @@ export default function SongsView({
 
   return (
     <div className="space-y-5 max-w-6xl mx-auto pb-6">
+      <SongEditorModal
+        open={showSongEditor}
+        onClose={() => setShowSongEditor(false)}
+        themeMode={themeMode}
+        onSaved={() => {
+          setSelectedCategory("All");
+          setSearchQuery("");
+          fetchHymns("", "All");
+          if (window.api && window.api.getHymnCategories) {
+            window.api
+              .getHymnCategories()
+              .then((list) => {
+                if (Array.isArray(list) && list.length) setCategories(list);
+              })
+              .catch(() => {});
+          }
+        }}
+      />
       {/* Top Header Bar: Hymn Search & Categories */}
       <div className={`p-4 rounded-xl border space-y-3.5 ${cardClass}`}>
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b pb-3 border-border">
@@ -172,6 +192,13 @@ export default function SongsView({
               Search built-in and user-uploaded hymns by number or keywords.
             </p>
           </div>
+
+          <button
+            onClick={() => setShowSongEditor(true)}
+            className="px-3 py-2 bg-accent text-bg text-xs font-bold rounded-lg hover:bg-accent/90 transition cursor-pointer shrink-0"
+          >
+            + New Song
+          </button>
 
           <div className="relative w-full sm:w-80">
             <div className="absolute left-3 top-2.5 pointer-events-none">

@@ -1,4 +1,4 @@
-name: WorshipDesk Workflow
+name: CI
 
 on:
   pull_request:

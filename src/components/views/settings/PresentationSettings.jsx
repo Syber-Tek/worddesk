@@ -27,6 +27,14 @@ export default function PresentationSettings({
   outputFontSize = "normal",
   setOutputFontSize,
   showVerseQuotes = true,
+  hymnLinesPerSlide = "all",
+  setHymnLinesPerSlide,
+  countdown = {},
+  setCountdown,
+  autoAdvanceSeconds = 0,
+  setAutoAdvanceSeconds,
+  lowerThirdMode = "fullscreen",
+  setLowerThirdMode,
 }) {
   return (
     <div className="space-y-5">
@@ -605,6 +613,163 @@ export default function PresentationSettings({
             <option value="bottom">Bottom Centered</option>
             <option value="bottom-right">Bottom Right</option>
             <option value="top">Top Header Line</option>
+          </select>
+        </div>
+
+        <div className="flex items-center justify-between p-3.5 rounded border border-border bg-surface">
+          <div>
+            <div className="font-semibold text-xs text-text-primary">
+              Hymn Lines Per Slide
+            </div>
+            <div className="text-[11px] text-text-secondary">
+              Break each stanza into smaller slides for choirs reading ahead
+            </div>
+          </div>
+          <select
+            value={hymnLinesPerSlide || "all"}
+            onChange={(e) => setHymnLinesPerSlide && setHymnLinesPerSlide(e.target.value)}
+            className="text-xs rounded px-2.5 py-1 outline-none border border-border bg-raised text-text-primary"
+          >
+            <option value="all">Whole stanza (default)</option>
+            <option value="4">4 lines</option>
+            <option value="2">2 lines</option>
+            <option value="1">1 line (teleprompter)</option>
+          </select>
+        </div>
+
+        <div className="p-4 rounded border border-border bg-surface space-y-3">
+          <div>
+            <div className="font-semibold text-xs text-text-primary">
+              Pre-Service Countdown
+            </div>
+            <div className="text-[11px] text-text-secondary">
+              A large countdown on the projector before the service, with an
+              optional service-start clock. It shows over whatever is on air and
+              returns to it when stopped.
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold mb-1 text-text-primary">
+                Duration (minutes)
+              </label>
+              <input
+                type="number"
+                min="1"
+                max="180"
+                value={countdown.minutes ?? 5}
+                onChange={(e) =>
+                  setCountdown &&
+                  setCountdown((c) => ({ ...c, minutes: e.target.value }))
+                }
+                className="w-full text-xs rounded px-2.5 py-1.5 outline-none border border-border bg-raised text-text-primary"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold mb-1 text-text-primary">
+                Service start (optional)
+              </label>
+              <input
+                type="time"
+                value={countdown.serviceStart || ""}
+                onChange={(e) =>
+                  setCountdown &&
+                  setCountdown((c) => ({ ...c, serviceStart: e.target.value }))
+                }
+                className="w-full text-xs rounded px-2.5 py-1.5 outline-none border border-border bg-raised text-text-primary"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <label className="flex items-center gap-2 text-[11px] text-text-secondary cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(countdown.showClock)}
+                onChange={(e) =>
+                  setCountdown &&
+                  setCountdown((c) => ({ ...c, showClock: e.target.checked }))
+                }
+                className="accent-accent w-4 h-4 cursor-pointer"
+              />
+              Show the service-start clock
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                if (!setCountdown) return;
+                if (countdown.active) {
+                  setCountdown((c) => ({ ...c, active: false, endsAt: 0 }));
+                } else {
+                  setCountdown((c) => ({
+                    ...c,
+                    active: true,
+                    endsAt:
+                      Date.now() +
+                      Math.max(1, Number(c.minutes) || 5) * 60_000,
+                  }));
+                }
+              }}
+              className={`px-3 py-1.5 text-xs font-semibold rounded transition cursor-pointer border ${
+                countdown.active
+                  ? "bg-amber-500/20 text-accent border-amber-500/50 hover:bg-amber-500/30"
+                  : "bg-accent text-bg border-accent hover:bg-accent/90"
+              }`}
+            >
+              {countdown.active ? "Stop Countdown" : "Start Countdown"}
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between p-3.5 rounded border border-border bg-surface">
+          <div>
+            <div className="font-semibold text-xs text-text-primary">
+              Auto-Advance Scripture &amp; Hymn Slides
+            </div>
+            <div className="text-[11px] text-text-secondary">
+              Steps to the next verse or stanza on a timer while a deck is live.
+              A ring on the projector shows the congregation what is coming. Stops
+              at the end of the deck.
+            </div>
+          </div>
+          <select
+            value={String(autoAdvanceSeconds || 0)}
+            onChange={(e) =>
+              setAutoAdvanceSeconds && setAutoAdvanceSeconds(Number(e.target.value))
+            }
+            className="text-xs rounded px-2.5 py-1 outline-none border border-border bg-raised text-text-primary"
+          >
+            <option value="0">Off (manual)</option>
+            <option value="5">Every 5 seconds</option>
+            <option value="10">Every 10 seconds</option>
+            <option value="15">Every 15 seconds</option>
+            <option value="20">Every 20 seconds</option>
+            <option value="30">Every 30 seconds</option>
+            <option value="60">Every 60 seconds</option>
+          </select>
+        </div>
+
+        <div className="flex items-center justify-between p-3.5 rounded border border-border bg-surface">
+          <div>
+            <div className="font-semibold text-xs text-text-primary">
+              Streaming Layout
+            </div>
+            <div className="text-[11px] text-text-secondary">
+              Lower-third puts text in the bottom quarter for camera feeds;
+              chroma paints the background green for OBS / ATEM keyers.
+            </div>
+          </div>
+          <select
+            value={lowerThirdMode || "fullscreen"}
+            onChange={(e) =>
+              setLowerThirdMode && setLowerThirdMode(e.target.value)
+            }
+            className="text-xs rounded px-2.5 py-1 outline-none border border-border bg-raised text-text-primary"
+          >
+            <option value="fullscreen">Fullscreen (default)</option>
+            <option value="lower-third">Lower-third banner</option>
+            <option value="chroma">Lower-third on chroma green</option>
           </select>
         </div>
 

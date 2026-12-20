@@ -22,31 +22,8 @@ import {
   detectLanguageFromBook,
 } from "./bibleBooks.js";
 import { defaultFit } from "./lib/mediaKinds.js";
+import { buildHymnDeck } from "./lib/hymnDeck.js";
 import usePresentationOutput from "./hooks/usePresentationOutput.js";
-
-// Split a hymn's lyrics at blank lines into separate stanza slides so hymns can
-// also be presented verse-by-verse (stanza-by-stanza) like scripture.
-const splitHymnStanzas = (lyrics) => {
-  if (!lyrics) return [""];
-  return String(lyrics)
-    .split(/\n\s*\n/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-};
-
-const buildHymnDeck = (item) => {
-  const stanzas = splitHymnStanzas(item.content || item.lyrics);
-  const hymnLabel = item.hymn_number
-    ? `${String(item.category || "").includes("Methodist") ? "MH" : "PH"} ${item.hymn_number}`
-    : "";
-  return stanzas.map((s) => ({
-    id: `hymn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    title: item.title || "Untitled",
-    content: s,
-    type: "Hymn",
-    hymnLabel,
-  }));
-};
 
 const THEME_MODE_KEY = "church_presenter_theme_mode";
 
@@ -282,6 +259,41 @@ export default function App() {
     return localStorage.getItem("church_presenter_hymn_text_scale") || "normal";
   });
 
+  // How many lyric lines per hymn slide: "all" (one slide per stanza), 1, 2 or 4.
+  const [hymnLinesPerSlide, setHymnLinesPerSlide] = useState(() => {
+    return localStorage.getItem("church_presenter_hymn_lines") || "all";
+  });
+
+  // Pre-service countdown. The configured fields persist; a running countdown
+  // does not survive a restart.
+  const [countdown, setCountdown] = useState(() => {
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem("church_presenter_countdown") || "{}");
+    } catch {
+      saved = {};
+    }
+    return {
+      minutes: 5,
+      showClock: false,
+      serviceStart: "",
+      ...saved,
+      active: false,
+      endsAt: 0,
+    };
+  });
+
+  // Seconds between automatic slide advances while a hymn/verse deck is live.
+  // 0 disables it.
+  const [autoAdvanceSeconds, setAutoAdvanceSeconds] = useState(() => {
+    return Number(localStorage.getItem("church_presenter_auto_advance")) || 0;
+  });
+
+  // fullscreen | lower-third | chroma (green background for keyers).
+  const [lowerThirdMode, setLowerThirdMode] = useState(() => {
+    return localStorage.getItem("church_presenter_lower_third") || "fullscreen";
+  });
+
   const [isFullscreenActive, setFullscreenActive] = useState(() => {
     return localStorage.getItem("church_presenter_fullscreen") !== "false";
   });
@@ -298,6 +310,15 @@ export default function App() {
       }
     }
     return [];
+  });
+
+  // NDI output is opt-in and defaults off: it costs a Chromium renderer and
+  // ~25-40 MB of NDI runtime while enabled.
+  const [ndiOutput, setNdiOutput] = useState(() => {
+    if (typeof window !== "undefined" && window.localStorage) {
+      return localStorage.getItem("church_presenter_ndi_output") === "true";
+    }
+    return false;
   });
 
   useEffect(() => {
@@ -365,6 +386,32 @@ export default function App() {
   }, [hymnTextScale]);
 
   useEffect(() => {
+    localStorage.setItem("church_presenter_hymn_lines", hymnLinesPerSlide);
+  }, [hymnLinesPerSlide]);
+
+  useEffect(() => {
+    localStorage.setItem(
+      "church_presenter_countdown",
+      JSON.stringify({
+        minutes: countdown.minutes,
+        showClock: countdown.showClock,
+        serviceStart: countdown.serviceStart,
+      }),
+    );
+  }, [countdown.minutes, countdown.showClock, countdown.serviceStart]);
+
+  useEffect(() => {
+    localStorage.setItem(
+      "church_presenter_auto_advance",
+      String(autoAdvanceSeconds),
+    );
+  }, [autoAdvanceSeconds]);
+
+  useEffect(() => {
+    localStorage.setItem("church_presenter_lower_third", lowerThirdMode);
+  }, [lowerThirdMode]);
+
+  useEffect(() => {
     localStorage.setItem(
       "church_presenter_projection_displays",
       JSON.stringify(projectionDisplays),
@@ -377,6 +424,19 @@ export default function App() {
       window.api.openPresentationWindows(projectionDisplays);
     }
   }, [projectionDisplays]);
+
+  useEffect(() => {
+    localStorage.setItem(
+      "church_presenter_ndi_output",
+      ndiOutput ? "true" : "false",
+    );
+  }, [ndiOutput]);
+
+  useEffect(() => {
+    if (window.api && window.api.setNdiOutput) {
+      window.api.setNdiOutput(ndiOutput);
+    }
+  }, [ndiOutput]);
 
   // Service Playlist State
   const [playlist, setPlaylist] = useState([]);
@@ -840,6 +900,12 @@ export default function App() {
 
   // The presentation engine owns what is on air. Kept in one place so a slide
   // cannot be shaped differently by two different present paths.
+  // Every hymn deck caller shares the lines-per-slide setting.
+  const hymnDeckFor = useCallback(
+    (item) => buildHymnDeck(item, hymnLinesPerSlide),
+    [hymnLinesPerSlide],
+  );
+
   const {
     currentSlide,
     nextSlide,
@@ -875,6 +941,7 @@ export default function App() {
     handleTransportNext,
     handleTransportPresentNext,
     handleTransportPresentPrev,
+    jumpToHymnSection,
   } = usePresentationOutput({
     playlist,
     setPlaylist,
@@ -883,7 +950,7 @@ export default function App() {
     setSelectedVerseIndex,
     selectedTranslation,
     getVerseWithSecondary,
-    buildHymnDeck,
+    buildHymnDeck: hymnDeckFor,
     syncVerseContext,
     outputTheme,
     outputBgImage,
@@ -895,7 +962,43 @@ export default function App() {
     attributionPosition,
     outputFontSize,
     hymnTextScale,
+    countdown,
+    autoAdvanceSeconds,
+    lowerThirdMode,
   });
+
+  // Auto-advance steps hymn stanzas / scripture on a timer, but only while the
+  // deck still has a next slide: at the end it stops instead of jumping into the
+  // next service item. The ref keeps the interval from resetting every render.
+  const autoAdvanceRef = useRef(null);
+  useEffect(() => {
+    autoAdvanceRef.current = handleTransportPresentNext;
+  }, [handleTransportPresentNext]);
+
+  useEffect(() => {
+    const hasDeckNext =
+      (currentSlide?.type === "Hymn" &&
+        hymnDeck.length > 1 &&
+        hymnDeckIndex < hymnDeck.length - 1) ||
+      (currentSlide?.type === "Bible Verse" &&
+        selectedVerseIndex < filteredVerses.length - 1);
+    if (!isLive || !autoAdvanceSeconds || countdown.active || !hasDeckNext)
+      return;
+    const id = setInterval(
+      () => autoAdvanceRef.current?.(),
+      autoAdvanceSeconds * 1000,
+    );
+    return () => clearInterval(id);
+  }, [
+    isLive,
+    autoAdvanceSeconds,
+    countdown.active,
+    currentSlide?.type,
+    hymnDeck.length,
+    hymnDeckIndex,
+    selectedVerseIndex,
+    filteredVerses.length,
+  ]);
 
   // ---------------------------------------------------------------------
   // Playlist handlers. These own the service plan itself, as opposed to the
@@ -915,7 +1018,7 @@ export default function App() {
     // When a hymn or Bible verse is added, also prepare next slide so "Present Next"
     // immediately shows the next Bible verse (e.g. Matthew 3:16 -> 17) or next hymn stanza.
     if (slide.type === "Hymn") {
-      const slides = buildHymnDeck(slide);
+      const slides = hymnDeckFor(slide);
       setHymnDeck(slides);
       setHymnDeckIndex(0);
       const firstSlide = slides[0] || slide;
@@ -1519,6 +1622,8 @@ export default function App() {
               setDisplays={setDisplays}
               projectionDisplays={projectionDisplays}
               setProjectionDisplays={setProjectionDisplays}
+              ndiOutput={ndiOutput}
+              setNdiOutput={setNdiOutput}
               selectedTranslation={selectedTranslation}
               setSelectedTranslation={setSelectedTranslation}
               themeMode={themeMode}
@@ -1557,6 +1662,14 @@ export default function App() {
               setShowHymnNumbers={setShowHymnNumbers}
               hymnTextScale={hymnTextScale}
               setHymnTextScale={setHymnTextScale}
+              hymnLinesPerSlide={hymnLinesPerSlide}
+              setHymnLinesPerSlide={setHymnLinesPerSlide}
+              countdown={countdown}
+              setCountdown={setCountdown}
+              autoAdvanceSeconds={autoAdvanceSeconds}
+              setAutoAdvanceSeconds={setAutoAdvanceSeconds}
+              lowerThirdMode={lowerThirdMode}
+              setLowerThirdMode={setLowerThirdMode}
               isFullscreenActive={isFullscreenActive}
               setFullscreenActive={setFullscreenActive}
             />
@@ -1574,6 +1687,12 @@ export default function App() {
         selectedVerseIndex={selectedVerseIndex}
         filteredVersesLength={filteredVerses.length}
         hymnDeckActive={isHymnDeckActive}
+        hymnSections={hymnDeck.map((slide, index) => ({
+          index,
+          label: slide.section || `Slide ${index + 1}`,
+          active: index === hymnDeckIndex,
+        }))}
+        onJumpHymnSection={jumpToHymnSection}
         presentNextDisabled={presentNextDisabled}
         presentPrevDisabled={presentPrevDisabled}
         handleTransportPrev={handleTransportPrev}

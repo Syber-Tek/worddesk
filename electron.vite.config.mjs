@@ -9,6 +9,12 @@ export default defineConfig({
   main: {
     build: {
       rollupOptions: {
+        // `grandi` is ESM-only and external to the main bundle. Rollup's
+        // dynamicImportInCjs: true keeps the real import() in CJS output;
+        // setting it false rewrites to require(), which cannot load ESM.
+        output: {
+          dynamicImportInCjs: true,
+        },
         input: {
           index: `${root}src/main.js`,
         },
