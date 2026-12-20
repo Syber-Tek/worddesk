@@ -132,8 +132,8 @@ export default function AddItemModal({
     }
   };
 
-  // Wrap the textarea selection in a rich-text tag. With no selection it
-  // inserts "text" so the operator can see the tag took effect.
+  // Wrap the textarea selection in a rich-text tag, or remove it when the
+  // selection is already inside that tag. With no selection it inserts "text".
   const wrapContent = (open, close) => {
     const el = contentRef.current;
     const value = newItemContent;
@@ -144,6 +144,22 @@ export default function AddItemModal({
     const start = el.selectionStart ?? value.length;
     const end = el.selectionEnd ?? value.length;
     const selected = value.slice(start, end) || "text";
+
+    const wrappedBefore =
+      start >= open.length && value.slice(start - open.length, start) === open;
+    const wrappedAfter = value.slice(end, end + close.length) === close;
+    if (wrappedBefore && wrappedAfter) {
+      const nextStart = start - open.length;
+      setNewItemContent(
+        value.slice(0, nextStart) + selected + value.slice(end + close.length),
+      );
+      requestAnimationFrame(() => {
+        el.focus();
+        el.setSelectionRange(nextStart, nextStart + selected.length);
+      });
+      return;
+    }
+
     setNewItemContent(
       value.slice(0, start) + open + selected + close + value.slice(end),
     );
@@ -577,6 +593,14 @@ export default function AddItemModal({
               placeholder="Enter scripture verse, song stanza, or announcement text..."
               value={newItemContent}
               onChange={(e) => setNewItemContent(e.target.value)}
+              onKeyDown={(e) => {
+                if (newItemType !== "Custom Slide") return;
+                if (!(e.ctrlKey || e.metaKey)) return;
+                const key = e.key.toLowerCase();
+                if (!["b", "i", "u"].includes(key)) return;
+                e.preventDefault();
+                wrapContent(`<${key}>`, `</${key}>`);
+              }}
               className={`w-full border rounded px-3 py-2 text-xs outline-none focus:border-accent ${
                 isLight
                   ? "bg-[#F3F4F6] border-[#E5E7EB] text-[#111827] placeholder-[#9CA3AF]"

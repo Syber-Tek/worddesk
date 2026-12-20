@@ -56,6 +56,10 @@ export default function usePresentationOutput({
   const [mediaPage, setMediaPage] = useState(0);
   const [mediaPageCount, setMediaPageCount] = useState(0);
 
+  // The exact payload last sent to the projector. The Preview tab renders it
+  // with the real output component, so the preview cannot drift from the output.
+  const [outputPayload, setOutputPayload] = useState(null);
+
   // Bumped to restart the clip on air. The output window uses this as the
   // <video> React key, so changing it remounts the element and playback begins
   // again from zero. Cheaper than shipping play/pause/seek over IPC.
@@ -196,7 +200,7 @@ export default function usePresentationOutput({
           currentSlide?.type === "Online Image"
         );
 
-        window.api.sendLiveSlide({
+        const payload = {
           title: isMediaSlide
             ? ""
             : currentSlide?.title || currentSlide?.ref || "",
@@ -255,7 +259,9 @@ export default function usePresentationOutput({
               ? hymnDeck.length
               : 0,
           ...overrides,
-        });
+        };
+        setOutputPayload(payload);
+        window.api.sendLiveSlide(payload);
       }
     },
     [
@@ -984,6 +990,7 @@ export default function usePresentationOutput({
     mediaPage,
     mediaPageCount,
     setMediaPageCount,
+    outputPayload,
     isPagingPdf,
     mediaReplay,
     handleReplayVideo,

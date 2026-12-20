@@ -15,7 +15,7 @@ const IS_AUDIO_OWNER = params.get("audio") === "1";
 
 // Pre-service countdown. It ticks locally from the end time the control window
 // sent, so the projector never depends on a per-second IPC stream.
-function CountdownOutput({ endsAt, showClock, serviceStart }) {
+function CountdownOutput({ endsAt, showClock, serviceStart, screenClass = "h-screen w-screen" }) {
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
@@ -30,7 +30,7 @@ function CountdownOutput({ endsAt, showClock, serviceStart }) {
   });
 
   return (
-    <div className="h-screen w-screen bg-bg text-text-primary flex flex-col items-center justify-center select-none font-sans gap-6">
+    <div className={`${screenClass} bg-bg text-text-primary flex flex-col items-center justify-center select-none font-sans gap-6`}>
       {finalSeconds ? (
         <div className="text-[38vh] font-black leading-none text-accent tabular-nums">
           {finalSeconds}
@@ -105,7 +105,7 @@ function AutoAdvanceRing({ seconds, resetKey }) {
 
 // Announcement templates. An announcement has no verse/hymn structure, so it
 // gets its own deliberate layouts instead of the scripture renderer.
-function AnnouncementOutput({ title, content, template, marginClass, overlay }) {
+function AnnouncementOutput({ title, content, template, marginClass, overlay, screenClass = "h-screen w-screen" }) {
   const templates = {
     speaker: { label: "Guest Speaker" },
     offering: { label: "Offering" },
@@ -118,7 +118,7 @@ function AnnouncementOutput({ title, content, template, marginClass, overlay }) 
 
   return (
     <div
-      className={`wd-slide-in h-screen w-screen bg-bg text-text-primary flex flex-col justify-center ${marginClass} select-none font-sans overflow-hidden`}
+      className={`wd-slide-in ${screenClass} bg-bg text-text-primary flex flex-col justify-center ${marginClass} select-none font-sans overflow-hidden`}
     >
       {overlay}
       <div className="max-w-5xl mx-auto w-full border-l-8 border-accent pl-10">
@@ -214,8 +214,14 @@ function OverlayClock() {
   );
 }
 
-export default function PresentationOutputWindow() {
-  const [slideData, setSlideData] = useState({});
+export default function PresentationOutputWindow({ previewData = null }) {
+  const [liveSlideData, setLiveSlideData] = useState({});
+  // The Preview tab renders this same component with the payload the control
+  // window last broadcast, so the preview cannot drift from the real output.
+  const slideData = previewData || liveSlideData;
+  // In preview the component is scaled inside the app window, so it fills its
+  // box instead of the whole screen.
+  const screenClass = previewData ? "h-full w-full" : "h-screen w-screen";
   // A media slide stores only a filename. The main process turns it into a
   // file:// URL and reports whether the file is still there, so a moved or
   // deleted file produces a clear message instead of a black screen.
@@ -238,16 +244,18 @@ export default function PresentationOutputWindow() {
   }, [slideData.mediaName]);
 
   useEffect(() => {
+    if (previewData) return;
     if (window.api && window.api.onPresentationUpdate) {
       const unsubscribe = window.api.onPresentationUpdate((data) => {
-        setSlideData((prev) => ({ ...prev, ...data }));
+        setLiveSlideData((prev) => ({ ...prev, ...data }));
       });
       return unsubscribe;
     }
-  }, []);
+  }, [previewData]);
 
   // Arrow keys / space on the projector window move through the verse deck.
   useEffect(() => {
+    if (previewData) return;
     const onKey = (e) => {
       if (!window.api || !window.api.sendDeckNav) return;
       if (
@@ -262,7 +270,7 @@ export default function PresentationOutputWindow() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [previewData]);
 
   // Persistent watermark. `fixed` so it sits in the same corner whatever the
   // slide layout underneath is. Blackout deliberately hides it.
@@ -303,7 +311,7 @@ export default function PresentationOutputWindow() {
   // Explicit Black Screen Override Mode
   if (slideData.isBlack) {
     return (
-      <div className="h-screen w-screen bg-black flex items-center justify-center select-none" />
+      <div className={`${screenClass} bg-black flex items-center justify-center select-none`} />
     );
   }
 
@@ -315,6 +323,7 @@ export default function PresentationOutputWindow() {
         endsAt={slideData.countdownEndsAt}
         showClock={slideData.countdownShowClock}
         serviceStart={slideData.countdownServiceStart}
+        screenClass={screenClass}
       />
     );
   }
@@ -322,7 +331,7 @@ export default function PresentationOutputWindow() {
   // Standby Display Mode (When not live on air)
   if (!slideData.isLive) {
     return (
-      <div className="h-screen w-screen bg-bg text-text-primary flex flex-col items-center justify-center select-none font-sans p-8 border-4 border-border">
+      <div className={`${screenClass} bg-bg text-text-primary flex flex-col items-center justify-center select-none font-sans p-8 border-4 border-border`}>
         {overlayNode}
         <div className="flex flex-col items-center gap-3 opacity-70">
           <h2 className="text-xl font-bold tracking-widest text-text-primary uppercase">
@@ -354,7 +363,7 @@ export default function PresentationOutputWindow() {
   if (slideData.mediaName || slideData.mediaUrl || isYouTube) {
     if (!effectiveMediaUrl && !slideData.youtubeId) {
       return (
-        <div className="h-screen w-screen bg-black flex flex-col items-center justify-center gap-3 text-white select-none font-sans p-8">
+        <div className={`${screenClass} bg-black flex flex-col items-center justify-center gap-3 text-white select-none font-sans p-8`}>
           <div className="text-xl font-bold tracking-widest uppercase text-red-400">
             Media Not Available
           </div>
@@ -369,7 +378,7 @@ export default function PresentationOutputWindow() {
     }
 
     return (
-      <div className="h-screen w-screen bg-black relative overflow-hidden select-none">
+      <div className={`${screenClass} bg-black relative overflow-hidden select-none`}>
         {overlayNode}
         <MediaSlide
           type={isYouTube ? "youtube" : slideData.mediaType || (slideData.type === "Online Image" ? "image" : undefined)}
@@ -537,7 +546,7 @@ export default function PresentationOutputWindow() {
     return (
       <div
         key={slideKey}
-        className={`wd-slide-in h-screen w-screen relative overflow-hidden select-none font-sans ${
+        className={`wd-slide-in ${screenClass} relative overflow-hidden select-none font-sans ${
           chroma ? "bg-[#00B140]" : "bg-black"
         }`}
       >
@@ -587,6 +596,7 @@ export default function PresentationOutputWindow() {
       <AnnouncementOutput
         key={slideKey}
         overlay={overlayNode}
+        screenClass={screenClass}
         title={slideData.title}
         content={slideData.content}
         template={slideData.announcementTemplate}
@@ -598,7 +608,7 @@ export default function PresentationOutputWindow() {
   if (isImage || isVideo) {
     return (
       <div
-        className={`h-screen w-screen relative flex flex-col justify-between ${marginClass} select-none overflow-hidden font-sans bg-cover bg-center bg-no-repeat`}
+        className={`${screenClass} relative flex flex-col justify-between ${marginClass} select-none overflow-hidden font-sans bg-cover bg-center bg-no-repeat`}
         style={isImage ? { backgroundImage: `url("${bgImg}")` } : {}}
       >
         {overlayNode}
@@ -697,7 +707,7 @@ export default function PresentationOutputWindow() {
     return (
       <div
         key={slideKey}
-        className={`wd-slide-in h-screen w-screen bg-[#FFFFFF] text-[#111827] flex flex-col justify-between ${marginClass} select-none overflow-hidden font-sans`}
+        className={`wd-slide-in ${screenClass} bg-[#FFFFFF] text-[#111827] flex flex-col justify-between ${marginClass} select-none overflow-hidden font-sans`}
       >
         {overlayNode}
         {autoAdvanceNode}
@@ -774,7 +784,7 @@ export default function PresentationOutputWindow() {
   return (
     <div
       key={slideKey}
-      className={`wd-slide-in h-screen w-screen bg-bg text-text-primary flex flex-col justify-between ${marginClass} select-none overflow-hidden font-sans`}
+      className={`wd-slide-in ${screenClass} bg-bg text-text-primary flex flex-col justify-between ${marginClass} select-none overflow-hidden font-sans`}
     >
       {overlayNode}
       {autoAdvanceNode}

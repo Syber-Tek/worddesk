@@ -9,14 +9,16 @@ import {
   Activity,
   Video
 } from 'react-iconly'
-import { FaDisplay, FaEraser, FaEyeSlash, FaLock, FaLockOpen, FaTextHeight } from 'react-icons/fa6'
+import { FaDisplay, FaEraser, FaEyeSlash, FaLock, FaLockOpen, FaTextHeight, FaExpand } from 'react-icons/fa6'
 import { MediaThumb } from './MediaSlide'
 import FontScaleSlider from './FontScaleSlider'
-import { stripRichText } from '../lib/richText.js'
+import RichText from './RichText'
+import ScaledOutput from './ScaledOutput'
 
 export default function CurrentNextRail({
   currentSlide,
   nextSlide,
+  outputPayload,
   isLive,
   isBlack,
   isBlank,
@@ -27,6 +29,7 @@ export default function CurrentNextRail({
   onJumpHymnSection,
   hymnTranspose = 0,
   setHymnTranspose,
+  onExpandPreview,
   presentNextDisabled,
   presentPrevDisabled,
   handleTransportPrev,
@@ -68,13 +71,13 @@ export default function CurrentNextRail({
 
   return (
     <aside
-      className={`w-57.5 border-l flex flex-col justify-between p-3 select-none z-10 text-xs shrink-0 transition-colors duration-200 ${
+      className={`w-72 border-l flex flex-col justify-between p-3 select-none z-10 text-xs shrink-0 transition-colors duration-200 ${
         isLight
           ? 'bg-[#FFFFFF] border-[#E5E7EB]'
           : 'bg-panel border-border'
       }`}
     >
-      <div className="space-y-4">
+      <div className="space-y-4 overflow-y-auto">
         {/* CURRENT LIVE CARD */}
         <div
           className={`border rounded-lg p-3 space-y-2 relative transition ${
@@ -98,6 +101,23 @@ export default function CurrentNextRail({
             </span>
           </div>
 
+          {/* The real projector render, scaled into the rail */}
+          <div className="relative group">
+            <ScaledOutput
+              payload={outputPayload}
+              className="aspect-video w-full rounded border border-black/40 bg-black"
+            />
+            {onExpandPreview && (
+              <button
+                onClick={onExpandPreview}
+                title="Expand preview"
+                className="absolute top-1 right-1 p-1 rounded bg-black/60 text-white/80 hover:text-white opacity-0 group-hover:opacity-100 transition cursor-pointer"
+              >
+                <FaExpand size={10} />
+              </button>
+            )}
+          </div>
+
           <div className="min-h-14 flex flex-col justify-center">
             {currentSlide?.mediaName || currentSlide?.mediaUrl || currentSlide?.mediaType === 'youtube' || currentSlide?.type === 'YouTube Video' ? (
               // A media slide's title is just its filename or stream name, and the thumbnail
@@ -118,7 +138,7 @@ export default function CurrentNextRail({
                   {currentSlide.title || currentSlide.ref}
                 </h4>
                 <p className={`text-[11px] line-clamp-2 mt-0.5 ${isLight ? 'text-[#4B5563]' : 'text-[#9B9CA3]'}`}>
-                  {currentSlide.content || currentSlide.text}
+                  <RichText text={currentSlide.content || currentSlide.text || ""} />
                 </p>
               </>
             ) : (
@@ -183,7 +203,7 @@ export default function CurrentNextRail({
                   {nextSlide.title || nextSlide.ref}
                 </h4>
                 <p className={`text-[11px] line-clamp-2 mt-0.5 ${isLight ? 'text-[#4B5563]' : 'text-[#9B9CA3]'}`}>
-                  {stripRichText(nextSlide.content || nextSlide.text || "")}
+                  <RichText text={nextSlide.content || nextSlide.text || ""} />
                 </p>
               </>
             ) : (
