@@ -16,6 +16,7 @@ let sender = null;
 let grandi = null;
 let pump = null;
 let timer = null;
+let frameCheckTimer = null;
 let starting = null;
 let status = { active: false, error: null };
 let statusListener = () => {};
@@ -68,6 +69,10 @@ const cleanup = () => {
   if (timer) {
     clearInterval(timer);
     timer = null;
+  }
+  if (frameCheckTimer) {
+    clearTimeout(frameCheckTimer);
+    frameCheckTimer = null;
   }
   if (pump) {
     pump.stop();
@@ -145,6 +150,17 @@ const startOnce = async ({ preload, rendererUrl, rendererFile }) => {
     timer = setInterval(() => {
       void pump.tick();
     }, FRAME_INTERVAL_MS);
+    // A sender with no frames is indistinguishable from a working one on the
+    // receiving side, so say it in the UI instead of failing silently. The
+    // error clears itself on the first successful frame.
+    frameCheckTimer = setTimeout(() => {
+      if (pump && pump.sent === 0) {
+        publish({
+          error:
+            "NDI is on but no frames have arrived from the output window yet",
+        });
+      }
+    }, 5000);
     publish({ active: true, error: null });
   } catch (err) {
     cleanup();

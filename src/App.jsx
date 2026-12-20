@@ -1055,6 +1055,17 @@ export default function App() {
     liveItem?.autoAction,
   ]);
 
+  // Transpose is a live adjustment, not a property of the library, so it
+  // resets when a different hymn is presented (but not between its stanzas).
+  const lastHymnTitle = useRef(null);
+  useEffect(() => {
+    if (currentSlide?.type !== "Hymn") return;
+    const title = currentSlide.title || "";
+    if (lastHymnTitle.current === title) return;
+    lastHymnTitle.current = title;
+    setHymnTranspose(0);
+  }, [currentSlide?.type, currentSlide?.title]);
+
   // A slide action belongs to a plan item: one-shot advance or clear after N
   // seconds on air. The consumed key makes it fire once per item, not every
   // time the deck steps to another verse or stanza.

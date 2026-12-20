@@ -12,7 +12,7 @@ import {
 import { FaDisplay, FaEraser, FaEyeSlash, FaLock, FaLockOpen, FaTextHeight, FaExpand } from 'react-icons/fa6'
 import { MediaThumb } from './MediaSlide'
 import FontScaleSlider from './FontScaleSlider'
-import { stripRichText } from '../lib/richText.js'
+import RichText from './RichText'
 import ScaledOutput from './ScaledOutput'
 
 export default function CurrentNextRail({
@@ -138,7 +138,7 @@ export default function CurrentNextRail({
                   {currentSlide.title || currentSlide.ref}
                 </h4>
                 <p className={`text-[11px] line-clamp-2 mt-0.5 ${isLight ? 'text-[#4B5563]' : 'text-[#9B9CA3]'}`}>
-                  {currentSlide.content || currentSlide.text}
+                  <RichText text={currentSlide.content || currentSlide.text || ""} />
                 </p>
               </>
             ) : (
@@ -203,7 +203,7 @@ export default function CurrentNextRail({
                   {nextSlide.title || nextSlide.ref}
                 </h4>
                 <p className={`text-[11px] line-clamp-2 mt-0.5 ${isLight ? 'text-[#4B5563]' : 'text-[#9B9CA3]'}`}>
-                  {stripRichText(nextSlide.content || nextSlide.text || "")}
+                  <RichText text={nextSlide.content || nextSlide.text || ""} />
                 </p>
               </>
             ) : (

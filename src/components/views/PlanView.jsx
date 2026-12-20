@@ -23,8 +23,7 @@ import {
   FaLayerGroup,
   FaChevronDown,
 } from "react-icons/fa6";
-import { stripRichText } from "../../lib/richText.js";
-
+import RichText from "../RichText";
 export default function PlanView({
   playlist = [],
   setShowAddModal,
@@ -442,7 +441,7 @@ export default function PlanView({
                         ? `${item.mediaType} · ${
                             item.mediaFit === "cover" ? "Fill screen" : "Show whole"
                           }${item.mediaMuted === false ? " · sound on" : ""}`
-                        : stripRichText(item.content || "")}
+                        : <RichText text={item.content || ""} />}
                     </p>
                     {groupEditingId === item.id && (
                       <input
