@@ -6,7 +6,7 @@
 
 **Fast, offline-first church presentation software for Windows, macOS and Linux.**
 
-Bilingual scripture · Hymnals · Media slides · Multi-screen projection
+Bilingual scripture · Hymnals · Media slides · Multi-screen projection · NDI &amp; streaming
 
 [![Release](https://img.shields.io/github/v/release/Syber-Tek/worddesk?label=release&color=D4A94A)](https://github.com/Syber-Tek/worddesk/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Syber-Tek/worddesk/total?color=D4A94A)](https://github.com/Syber-Tek/worddesk/releases)
@@ -52,6 +52,13 @@ connection**.
   subfolders.
 - Every hymn becomes a stanza deck with a `1 / 5` position indicator.
 - Search **855+ hymns** by number, title or lyric.
+- **Chords with live transpose** - ChordPro chords display above the words and
+  can be transposed ±11 semitones from the rail without editing the saved song.
+- **Tagged sections** - `[Verse 1]`, `[Chorus]`, `[Bridge]` become named slides
+  with quick-jump pills while presenting.
+- **Song editor** - author your own songs with tagged sections; they are saved
+  to your hymn library as editable files.
+- **Lines per slide** - one line (teleprompter), two, four, or a whole stanza.
 
 ### Media and planning
 
@@ -61,6 +68,10 @@ connection**.
   are supported too.
 - **Service planner** - drag to reorder, edit any item in place, `live` / `next`
   / `pending` status, plans saved as files, recent plans one click away.
+- **Groups and slide actions** - collapse plan items into named groups, and let
+  an item advance or clear the output automatically after a set time.
+- **Rich text** for custom slides (bold, italic, underline, colour, size) with a
+  live preview.
 - **Missing-file detection** - a moved file is flagged and can be relinked
   without touching the rest of the plan.
 
@@ -68,11 +79,22 @@ connection**.
 
 - **Multi-display projection** - independent output window for projectors, TVs
   or capture software.
+- **NDI output** - publish the live program as the NDI source `WordDesk` for
+  vMix, OBS or NDI Studio Monitor.
+- **Streaming layout** - lower-third banner, or a chroma-green background for
+  OBS / ATEM keyers.
+- **Overlays** - a logo, custom text and a live clock over any slide, in any
+  corner.
+- **Pre-service countdown** and **auto-advance** with a countdown ring on the
+  projector.
+- **Mirror / preview window** on the main display - resizable, and it remembers
+  its size.
 - **Stage display / confidence monitor** - large current slide, live clock,
   up-next preview and an on-air / standby indicator.
 - **OBS / vMix ready** - clean capture-window output.
 - **Four projector themes** - dark, light, custom image or motion video, with
   four motion backgrounds bundled in, plus a light/dark operator UI.
+- **Fade transitions** between slides, with reduced-motion respected.
 
 ### Trust
 
@@ -80,6 +102,20 @@ connection**.
   cloud, no telemetry.
 - **Updates are opt-in** - checks are off until you turn them on, and an update
   can never interrupt a service in progress.
+
+## What's new in 1.2
+
+- **NDI output**, a **lower-third / chroma** streaming layout, and **overlays**
+  (logo, text, live clock).
+- **Pre-service countdown**, **auto-advance** with a projector ring, and
+  per-item **slide actions**.
+- **Chords with live transpose**, a **tagged song editor**, quick-jump section
+  pills and configurable lines per slide.
+- Collapsible **plan groups**, a **mirror / preview** output window, **rich text**
+  for custom slides, and fade **transitions**.
+
+The full log for every release lives on the
+[Releases page](https://github.com/Syber-Tek/worddesk/releases).
 
 ## Download
 
@@ -115,6 +151,7 @@ apps cannot replace themselves.
 - **better-sqlite3** (SQLite, WAL mode) for the offline Bible and hymn library
 - **pdfjs-dist** for in-place PDF page rendering
 - **electron-updater** for opt-in, GitHub-hosted updates
+- **grandi** (NDI 6) for native NDI output
 - **Sonner** toasts, React Icons / Iconly
 
 ## Development
